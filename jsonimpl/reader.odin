@@ -61,18 +61,54 @@ scratch_reset :: proc(r: ^Reader) {
 	s.overflow_offset = 0
 }
 
-grow_slice :: proc(p: ^Parser_State, s: ^[]$T, used: u32, min_cap: u32) {
-	new_cap := max(u32(len(s^)) * 2, 64)
+@(private)
+grown_capacity :: proc(current: int, min_cap: u32) -> u32 {
+	new_cap := max(u32(current) * 2, 64)
 	for new_cap < min_cap {
 		new_cap *= 2
 	}
-	grown := make([]T, new_cap, p.allocator)
+	return new_cap
+}
+
+@(private)
+replace_with_grown :: proc(p: ^Parser_State, s: ^[]$T, grown: []T, used: u32) {
 	copy(grown, s^[:used])
 	old := rawptr(raw_data(s^))
 	if old != nil && (uintptr(old) < p.block_start || uintptr(old) >= p.block_end) {
 		delete(s^, p.allocator)
 	}
 	s^ = grown
+}
+
+grow_slice :: proc(p: ^Parser_State, s: ^[]$T, used: u32, min_cap: u32) -> Error {
+	grown, alloc_err := make([]T, grown_capacity(len(s^), min_cap), p.allocator)
+	if alloc_err != nil {
+		return .Out_Of_Memory
+	}
+	replace_with_grown(p, s, grown, used)
+	return .OK
+}
+
+grow_slice_pair :: proc(
+	p: ^Parser_State,
+	first: ^[]$A,
+	second: ^[]$B,
+	used: u32,
+	min_cap: u32,
+) -> Error {
+	new_cap := grown_capacity(len(first^), min_cap)
+	grown_first, first_err := make([]A, new_cap, p.allocator)
+	if first_err != nil {
+		return .Out_Of_Memory
+	}
+	grown_second, second_err := make([]B, new_cap, p.allocator)
+	if second_err != nil {
+		delete(grown_first, p.allocator)
+		return .Out_Of_Memory
+	}
+	replace_with_grown(p, first, grown_first, used)
+	replace_with_grown(p, second, grown_second, used)
+	return .OK
 }
 
 @(private)
@@ -145,7 +181,12 @@ parse :: proc(r: ^Reader, data: []byte) -> Error {
 	if needed > len(r.block) {
 		free_escaped_buffers(r)
 		delete(r.block, r.backing_allocator)
-		r.block = make([]byte, needed, r.backing_allocator)
+		block, alloc_err := make([]byte, needed, r.backing_allocator)
+		r.block = block
+		if alloc_err != nil {
+			r.parse_failed = true
+			return .Out_Of_Memory
+		}
 		carve_parser_buffers(r, guess)
 	} else if guess > r.block_cap {
 		free_escaped_buffers(r)

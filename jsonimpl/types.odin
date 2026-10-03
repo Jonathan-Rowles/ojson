@@ -9,6 +9,7 @@ Error :: enum {
 	Key_Not_Found,
 	Type_Mismatch,
 	Invalid_JSON,
+	Out_Of_Memory,
 }
 
 DEFAULT_READER_SIZE :: 0

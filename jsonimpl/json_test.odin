@@ -3,6 +3,7 @@ package jsonimpl
 
 import stdjson "core:encoding/json"
 import "core:math"
+import "core:mem"
 import "core:strings"
 import "core:testing"
 
@@ -1475,5 +1476,215 @@ test_unescape_to_respects_buffer_bound :: proc(t: ^testing.T) {
 				testing.expect_value(t, guarded[i], GUARD)
 			}
 		}
+	}
+}
+
+ones_array :: proc(count: int) -> string {
+	ones := strings.repeat("1,", count - 1, context.temp_allocator)
+	return strings.concatenate({"[", ones, "1]"}, context.temp_allocator)
+}
+
+@(test)
+test_parse_reports_out_of_memory_when_an_array_cannot_grow :: proc(t: ^testing.T) {
+	backing: [8 * mem.Kilobyte]byte
+	arena: mem.Arena
+	mem.arena_init(&arena, backing[:])
+
+	r: Reader
+	init_reader(&r, allocator = mem.arena_allocator(&arena))
+	defer destroy_reader(&r)
+
+	err := parse(&r, transmute([]byte)ones_array(1024))
+	testing.expect_value(t, err, Error.Out_Of_Memory)
+
+	_, read_err := read_int(&r, "0")
+	testing.expect_value(t, read_err, Error.Not_Parsed)
+
+	err = parse(&r, transmute([]byte)string(`{"value": 42}`))
+	testing.expect_value(t, err, Error.OK)
+
+	value, value_err := read_int(&r, "value")
+	testing.expect_value(t, value_err, Error.OK)
+	testing.expect_value(t, value, 42)
+}
+
+@(test)
+test_parse_reports_out_of_memory_when_the_block_cannot_be_made :: proc(t: ^testing.T) {
+	backing: [mem.Kilobyte]byte
+	arena: mem.Arena
+	mem.arena_init(&arena, backing[:])
+
+	r: Reader
+	init_reader(&r, allocator = mem.arena_allocator(&arena))
+	defer destroy_reader(&r)
+
+	err := parse(&r, transmute([]byte)ones_array(1024))
+	testing.expect_value(t, err, Error.Out_Of_Memory)
+
+	_, read_err := read_int(&r, "0")
+	testing.expect_value(t, read_err, Error.Not_Parsed)
+}
+
+Failing_Allocator :: struct {
+	backing:     mem.Allocator,
+	allocations: int,
+	fail_at:     int,
+}
+
+failing_allocator_proc :: proc(
+	allocator_data: rawptr,
+	mode: mem.Allocator_Mode,
+	size, alignment: int,
+	old_memory: rawptr,
+	old_size: int,
+	location := #caller_location,
+) -> (
+	[]byte,
+	mem.Allocator_Error,
+) {
+	f := cast(^Failing_Allocator)allocator_data
+	if mode == .Alloc || mode == .Alloc_Non_Zeroed {
+		f.allocations += 1
+		if f.allocations == f.fail_at {
+			return nil, .Out_Of_Memory
+		}
+	}
+	return f.backing.procedure(
+		f.backing.data,
+		mode,
+		size,
+		alignment,
+		old_memory,
+		old_size,
+		location,
+	)
+}
+
+ROW_COUNT :: 60
+FLAT_COUNT :: 300
+
+wide_nested_document :: proc() -> string {
+	b := strings.builder_make(context.temp_allocator)
+	strings.write_string(&b, `{"name": "esc\"aped"`)
+	for i in 0 ..< 400 {
+		strings.write_string(&b, `, "k`)
+		strings.write_int(&b, i)
+		strings.write_string(&b, `": `)
+		strings.write_int(&b, i)
+	}
+	strings.write_string(&b, `, "flat": [`)
+	for i in 0 ..< FLAT_COUNT {
+		if i > 0 {
+			strings.write_string(&b, ", ")
+		}
+		strings.write_int(&b, i)
+	}
+	strings.write_string(&b, `], "rows": [`)
+	for i in 0 ..< ROW_COUNT {
+		if i > 0 {
+			strings.write_string(&b, ", ")
+		}
+		strings.write_string(&b, `{"id": `)
+		strings.write_int(&b, i)
+		strings.write_string(&b, `, "inner": {"tags": [`)
+		strings.write_int(&b, i)
+		strings.write_string(&b, `, `)
+		strings.write_int(&b, i + 1)
+		strings.write_string(&b, `]}}`)
+	}
+	strings.write_string(&b, `]}`)
+	return strings.to_string(b)
+}
+
+expect_wide_nested_document :: proc(t: ^testing.T, r: ^Reader) {
+	name, name_err := read_string(r, "name")
+	testing.expect_value(t, name_err, Error.OK)
+	testing.expect_value(t, name, `esc"aped`)
+
+	path := strings.builder_make(context.temp_allocator)
+	for i in 0 ..< 400 {
+		strings.builder_reset(&path)
+		strings.write_string(&path, "k")
+		strings.write_int(&path, i)
+		value, err := read_int(r, strings.to_string(path))
+		testing.expect_value(t, err, Error.OK)
+		testing.expect_value(t, value, i)
+	}
+
+	flat, flat_err := array_len(r, "flat")
+	testing.expect_value(t, flat_err, Error.OK)
+	testing.expect_value(t, flat, FLAT_COUNT)
+	for i in 0 ..< FLAT_COUNT {
+		strings.builder_reset(&path)
+		strings.write_string(&path, "flat.")
+		strings.write_int(&path, i)
+		value, err := read_int(r, strings.to_string(path))
+		testing.expect_value(t, err, Error.OK)
+		testing.expect_value(t, value, i)
+	}
+
+	rows, rows_err := array_len(r, "rows")
+	testing.expect_value(t, rows_err, Error.OK)
+	testing.expect_value(t, rows, ROW_COUNT)
+	for i in 0 ..< ROW_COUNT {
+		strings.builder_reset(&path)
+		strings.write_string(&path, "rows.")
+		strings.write_int(&path, i)
+		row := strings.to_string(path)
+
+		id, id_err := read_int(r, strings.concatenate({row, ".id"}, context.temp_allocator))
+		testing.expect_value(t, id_err, Error.OK)
+		testing.expect_value(t, id, i)
+
+		first, first_err := read_int(r, strings.concatenate({row, ".inner.tags.0"}, context.temp_allocator))
+		testing.expect_value(t, first_err, Error.OK)
+		testing.expect_value(t, first, i)
+
+		second, second_err := read_int(r, strings.concatenate({row, ".inner.tags.1"}, context.temp_allocator))
+		testing.expect_value(t, second_err, Error.OK)
+		testing.expect_value(t, second, i + 1)
+	}
+}
+
+@(test)
+test_reader_parses_correctly_after_out_of_memory_at_every_allocation :: proc(t: ^testing.T) {
+	doc := transmute([]byte)wide_nested_document()
+
+	clean := Failing_Allocator {
+		backing = context.allocator,
+	}
+	{
+		r: Reader
+		init_reader(&r, allocator = mem.Allocator{failing_allocator_proc, &clean})
+		defer destroy_reader(&r)
+		testing.expect_value(t, parse(&r, doc), Error.OK)
+		expect_wide_nested_document(t, &r)
+	}
+	testing.expect(t, clean.allocations > 4)
+
+	for fail_at in 1 ..= clean.allocations {
+		f := Failing_Allocator {
+			backing = context.allocator,
+			fail_at = fail_at,
+		}
+		r: Reader
+		init_reader(&r, allocator = mem.Allocator{failing_allocator_proc, &f})
+
+		first := parse(&r, doc)
+		testing.expectf(
+			t,
+			first == .OK || first == .Out_Of_Memory,
+			"failing allocation %d: first parse returned %v",
+			fail_at,
+			first,
+		)
+
+		f.fail_at = 0
+		second := parse(&r, doc)
+		testing.expectf(t, second == .OK, "failing allocation %d: second parse returned %v", fail_at, second)
+		if second == .OK {
+			expect_wide_nested_document(t, &r)
+		}
+		destroy_reader(&r)
 	}
 }

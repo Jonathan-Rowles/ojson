@@ -76,7 +76,9 @@ parse_object :: proc(p: ^Parser_State) -> (u32, Error) {
 
 	obj_idx := p.values_len
 	if obj_idx >= u32(len(p.values)) {
-		grow_slice(p, &p.values, obj_idx, obj_idx + 1)
+		if err := grow_slice(p, &p.values, obj_idx, obj_idx + 1); err != .OK {
+			return 0, err
+		}
 	}
 	p.values_len += 1
 
@@ -115,8 +117,15 @@ parse_object :: proc(p: ^Parser_State) -> (u32, Error) {
 		}
 
 		if p.kv_stack_len >= u32(len(p.kv_stack_keys)) {
-			grow_slice(p, &p.kv_stack_keys, p.kv_stack_len, p.kv_stack_len + 1)
-			grow_slice(p, &p.kv_stack_vals, p.kv_stack_len, p.kv_stack_len + 1)
+			if err := grow_slice_pair(
+				p,
+				&p.kv_stack_keys,
+				&p.kv_stack_vals,
+				p.kv_stack_len,
+				p.kv_stack_len + 1,
+			); err != .OK {
+				return 0, err
+			}
 		}
 		p.kv_stack_keys[p.kv_stack_len] = u64(key_off) << 32 | u64(len(key))
 		p.kv_stack_vals[p.kv_stack_len] = value_idx
@@ -141,8 +150,9 @@ parse_object :: proc(p: ^Parser_State) -> (u32, Error) {
 	kv_count := p.kv_stack_len - stack_base
 	members_begin := p.kv_len
 	if members_begin + kv_count > u32(len(p.kv_keys)) {
-		grow_slice(p, &p.kv_keys, p.kv_len, members_begin + kv_count)
-		grow_slice(p, &p.kv_vals, p.kv_len, members_begin + kv_count)
+		if err := grow_slice_pair(p, &p.kv_keys, &p.kv_vals, p.kv_len, members_begin + kv_count); err != .OK {
+			return 0, err
+		}
 	}
 	copy(p.kv_keys[members_begin:], p.kv_stack_keys[stack_base:p.kv_stack_len])
 	copy(p.kv_vals[members_begin:], p.kv_stack_vals[stack_base:p.kv_stack_len])
@@ -168,7 +178,9 @@ parse_array :: proc(p: ^Parser_State) -> (u32, Error) {
 
 	arr_idx := p.values_len
 	if arr_idx >= u32(len(p.values)) {
-		grow_slice(p, &p.values, arr_idx, arr_idx + 1)
+		if err := grow_slice(p, &p.values, arr_idx, arr_idx + 1); err != .OK {
+			return 0, err
+		}
 	}
 	p.values_len += 1
 
@@ -193,7 +205,9 @@ parse_array :: proc(p: ^Parser_State) -> (u32, Error) {
 		}
 
 		if p.arr_len >= u32(len(p.arr_buffer)) {
-			grow_slice(p, &p.arr_buffer, p.arr_len, p.arr_len + 1)
+			if grow_err := grow_slice(p, &p.arr_buffer, p.arr_len, p.arr_len + 1); grow_err != .OK {
+				return 0, grow_err
+			}
 		}
 		p.arr_buffer[p.arr_len] = ArrEntry {
 			owner_idx = arr_idx,
@@ -245,11 +259,7 @@ parse_string :: proc(p: ^Parser_State) -> (u32, Error) {
 				str := p.input[start:p.pos]
 				p.pos += 1
 				type := Value_Type.String if !has_escape else Value_Type.Raw_String
-				return add_value(
-						p,
-						Lazy_Value{type = type, input_pos = str_start, data = {str = str}},
-					),
-					.OK
+				return add_value(p, Lazy_Value{type = type, input_pos = str_start, data = {str = str}})
 			}
 			has_escape = true
 			p.pos += 1
@@ -273,11 +283,7 @@ parse_string :: proc(p: ^Parser_State) -> (u32, Error) {
 			str := p.input[start:p.pos]
 			p.pos += 1
 			type := Value_Type.String if !has_escape else Value_Type.Raw_String
-			return add_value(
-					p,
-					Lazy_Value{type = type, input_pos = str_start, data = {str = str}},
-				),
-				.OK
+			return add_value(p, Lazy_Value{type = type, input_pos = str_start, data = {str = str}})
 		}
 		if c == '\\' {
 			has_escape = true
@@ -389,14 +395,13 @@ parse_number :: proc(p: ^Parser_State) -> (u32, Error) {
 		return 0, .Invalid_JSON
 	}
 	return add_value(
-			p,
-			Lazy_Value {
-				type = .Number,
-				input_pos = u32(start),
-				data = {str = p.input[start:p.pos]},
-			},
-		),
-		.OK
+		p,
+		Lazy_Value {
+			type = .Number,
+			input_pos = u32(start),
+			data = {str = p.input[start:p.pos]},
+		},
+	)
 }
 
 WORD_TRUE :: 0x65_75_72_74
@@ -413,7 +418,7 @@ parse_true :: proc(p: ^Parser_State) -> (u32, Error) {
 	}
 	start_pos := u32(p.pos)
 	p.pos += 4
-	return add_value(p, Lazy_Value{type = .True, input_pos = start_pos}), .OK
+	return add_value(p, Lazy_Value{type = .True, input_pos = start_pos})
 }
 
 parse_false :: proc(p: ^Parser_State) -> (u32, Error) {
@@ -426,7 +431,7 @@ parse_false :: proc(p: ^Parser_State) -> (u32, Error) {
 	}
 	start_pos := u32(p.pos)
 	p.pos += 5
-	return add_value(p, Lazy_Value{type = .False, input_pos = start_pos}), .OK
+	return add_value(p, Lazy_Value{type = .False, input_pos = start_pos})
 }
 
 parse_null :: proc(p: ^Parser_State) -> (u32, Error) {
@@ -439,17 +444,19 @@ parse_null :: proc(p: ^Parser_State) -> (u32, Error) {
 	}
 	start_pos := u32(p.pos)
 	p.pos += 4
-	return add_value(p, Lazy_Value{type = .Null, input_pos = start_pos}), .OK
+	return add_value(p, Lazy_Value{type = .Null, input_pos = start_pos})
 }
 
-add_value :: #force_inline proc(p: ^Parser_State, v: Lazy_Value) -> u32 {
+add_value :: #force_inline proc(p: ^Parser_State, v: Lazy_Value) -> (u32, Error) {
 	idx := p.values_len
 	if idx >= u32(len(p.values)) {
-		grow_slice(p, &p.values, idx, idx + 1)
+		if err := grow_slice(p, &p.values, idx, idx + 1); err != .OK {
+			return 0, err
+		}
 	}
 	p.values[idx] = v
 	p.values_len += 1
-	return idx
+	return idx, .OK
 }
 
 SIMD_SPACE: simd.u8x16 : 0x20
