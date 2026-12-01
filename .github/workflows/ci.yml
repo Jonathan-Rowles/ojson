@@ -5,17 +5,42 @@ on:
     branches: [main]
   pull_request:
 
+env:
+  ODIN_COMMIT: 850416073e12afd5f26a6cb6c36708b44ca9e922
+  ODIN_LLVM: 18
+
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Setup Odin
-        uses: laytan/setup-odin@v2
+      - name: Name the runner image
+        id: image
+        run: echo "name=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+
+      - name: Install Odin's LLVM
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends "llvm-$ODIN_LLVM-dev" "clang-$ODIN_LLVM"
+
+      - name: Restore Odin
+        id: odin
+        uses: actions/cache@v4
         with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          release: dev-2026-04
+          path: ~/odin
+          key: odin-${{ env.ODIN_COMMIT }}-llvm-${{ env.ODIN_LLVM }}-${{ steps.image.outputs.name }}
+
+      - name: Build Odin at the pinned commit
+        if: steps.odin.outputs.cache-hit != 'true'
+        run: |
+          git init -q "$HOME/odin"
+          git -C "$HOME/odin" fetch -q --depth 1 https://github.com/odin-lang/Odin "$ODIN_COMMIT"
+          git -C "$HOME/odin" checkout -q FETCH_HEAD
+          cd "$HOME/odin" && LLVM_CONFIG="llvm-config-$ODIN_LLVM" ./build_odin.sh release
+
+      - name: Put Odin on PATH
+        run: echo "$HOME/odin" >> "$GITHUB_PATH"
 
       - name: Print Odin version
         run: odin version
