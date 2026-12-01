@@ -31,7 +31,7 @@ marshal_to :: proc(
 	}
 
 	stream := bytes.buffer_to_stream(&w.buffer)
-	marsh_err := stdjson.marshal_to_writer(stream, value, &opts)
+	marsh_err := stdjson.marshal_to_writer(stream, value, opts)
 	if marsh_err != nil {
 		return nil, .Invalid_JSON
 	}
