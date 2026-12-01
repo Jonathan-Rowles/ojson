@@ -70,7 +70,8 @@ parse_file :: proc(
 		return structs, unions, "", false
 	}
 
-	pkg_name = file.pkg_name != "" ? strings.clone(file.pkg_name, allocator) : ""
+	pkg_name =
+		file.pkg_name != "" ? strings.clone(file.pkg_name, allocator) : ""
 
 	collect_constants(file.decls[:])
 
@@ -102,7 +103,9 @@ process_value_decl :: proc(
 		#partial switch v in value_node.derived {
 		case ^ast.Struct_Type:
 			struct_info := extract_struct_info(n.name, v, allocator, src)
-			if struct_info != nil && len(struct_info.fields) > 0 && !struct_info.is_tuple {
+			if struct_info != nil &&
+			   len(struct_info.fields) > 0 &&
+			   !struct_info.is_tuple {
 				append(structs, struct_info^)
 			}
 		case ^ast.Union_Type:
@@ -233,7 +236,8 @@ resolve_named_types :: proc(structs: []Struct_Info, named: Named_Types) {
 			element_supported := true
 			if f.element_type in named.enums {
 				f.element_kind = .Enum
-			} else if base, is_distinct := named.distincts[f.element_type]; is_distinct {
+			} else if base, is_distinct := named.distincts[f.element_type];
+			   is_distinct {
 				if is_primitive_type_name(base) {
 					f.element_kind = .Distinct
 					f.base_type = base
@@ -246,8 +250,10 @@ resolve_named_types :: proc(structs: []Struct_Info, named: Named_Types) {
 			case .Struct:
 				if f.type_name in named.enums {
 					f.type_kind = .Enum
-				} else if base, is_distinct := named.distincts[f.type_name]; is_distinct {
-					f.type_kind = is_primitive_type_name(base) ? .Distinct : .Unknown
+				} else if base, is_distinct := named.distincts[f.type_name];
+				   is_distinct {
+					f.type_kind =
+						is_primitive_type_name(base) ? .Distinct : .Unknown
 					f.base_type = base
 				}
 			case .Array_Struct:
@@ -293,7 +299,11 @@ resolve_named_types :: proc(structs: []Struct_Info, named: Named_Types) {
 }
 
 is_map_key_type :: proc(key_type: string, named: Named_Types) -> bool {
-	return key_type == "string" || is_integer_type(key_type) || key_type in named.enums
+	return(
+		key_type == "string" ||
+		is_integer_type(key_type) ||
+		key_type in named.enums \
+	)
 }
 
 extract_struct_info :: proc(
@@ -330,7 +340,10 @@ process_field :: proc(
 	allocator := context.allocator,
 	src := "",
 ) {
-	json_name, omitempty, raw, union_tag, has_tag := parse_json_tag(field.tag, allocator)
+	json_name, omitempty, raw, union_tag, has_tag := parse_json_tag(
+		field.tag,
+		allocator,
+	)
 	if has_tag {
 		has_any_json_tag^ = true
 		if json_name == "-" {
@@ -343,7 +356,8 @@ process_field :: proc(
 		case ^ast.Ident:
 			field_info: Field_Info
 			field_info.odin_name = strings.clone(n.name, allocator)
-			field_info.json_name = has_tag ? json_name : strings.clone(n.name, allocator)
+			field_info.json_name =
+				has_tag ? json_name : strings.clone(n.name, allocator)
 			field_info.omitempty = omitempty
 			field_info.raw = raw
 			field_info.union_tag = union_tag
@@ -353,7 +367,10 @@ process_field :: proc(
 			if field.type != nil {
 				#partial switch map_type in field.type.derived {
 				case ^ast.Map_Type:
-					field_info.key_type, _ = map_key_type(map_type.key, allocator)
+					field_info.key_type, _ = map_key_type(
+						map_type.key,
+						allocator,
+					)
 				}
 
 				start := field.type.pos.offset
@@ -433,7 +450,10 @@ has_option :: proc(options: string, name: string) -> bool {
 	return false
 }
 
-extract_tag_option :: proc(options: string, allocator := context.allocator) -> string {
+extract_tag_option :: proc(
+	options: string,
+	allocator := context.allocator,
+) -> string {
 	prefix := "tag="
 	remaining := options
 	for len(remaining) > 0 {
@@ -554,19 +574,49 @@ map_key_type :: proc(
 	kind, name, _, _ := determine_type_kind(key_expr, allocator)
 
 	#partial switch kind {
-	case .String, .Int, .I64, .I8, .I16, .I32, .U8, .U16, .U32, .U64, .Uint, .Struct:
+	case .String,
+	     .Int,
+	     .I64,
+	     .I8,
+	     .I16,
+	     .I32,
+	     .U8,
+	     .U16,
+	     .U32,
+	     .U64,
+	     .Uint,
+	     .Struct:
 		return name, true
 	}
 	return "", false
 }
 
 is_primitive_type_name :: proc(name: string) -> bool {
-	return name == "string" || name == "bool" || is_integer_type(name) || is_float_type(name)
+	return(
+		name == "string" ||
+		name == "bool" ||
+		is_integer_type(name) ||
+		is_float_type(name) \
+	)
 }
 
 is_primitive_kind :: proc(kind: Type_Kind) -> bool {
 	#partial switch kind {
-	case .String, .Int, .I64, .F64, .Bool, .I8, .I16, .I32, .U8, .U16, .U32, .U64, .Uint, .F16, .F32:
+	case .String,
+	     .Int,
+	     .I64,
+	     .F64,
+	     .Bool,
+	     .I8,
+	     .I16,
+	     .I32,
+	     .U8,
+	     .U16,
+	     .U32,
+	     .U64,
+	     .Uint,
+	     .F16,
+	     .F32:
 		return true
 	}
 	return false
@@ -728,7 +778,10 @@ type_from_ident :: proc(
 	}
 }
 
-expr_to_string :: proc(expr: ^ast.Expr, allocator := context.allocator) -> string {
+expr_to_string :: proc(
+	expr: ^ast.Expr,
+	allocator := context.allocator,
+) -> string {
 	if expr == nil {
 		return ""
 	}

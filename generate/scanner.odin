@@ -20,7 +20,8 @@ find_odin_files :: proc(
 	}
 
 	if info.type != .Directory {
-		if strings.has_suffix(path, ".odin") && !strings.has_suffix(path, "_test.odin") {
+		if strings.has_suffix(path, ".odin") &&
+		   !strings.has_suffix(path, "_test.odin") {
 			append(&files, strings.clone(path, allocator))
 		}
 		return files, true
@@ -35,7 +36,11 @@ find_odin_files :: proc(
 	return files, true
 }
 
-scan_directory :: proc(dir: string, files: ^[dynamic]string, allocator := context.allocator) {
+scan_directory :: proc(
+	dir: string,
+	files: ^[dynamic]string,
+	allocator := context.allocator,
+) {
 	handle, err := os.open(dir)
 	if err != nil {
 		return

@@ -65,7 +65,11 @@ bench_extract :: proc(doc: Document, data: []byte) -> u64 {
 		feature_type, _ := oj.read_string(r, "type")
 		geometry_type, _ := oj.read_string(r, "features.0.geometry.type")
 		x, _ := oj.read_f64(r, "features.0.geometry.coordinates.0.0.0")
-		return u64(len(feature_type)) + u64(len(geometry_type)) + u64(abs_f64(x) * 1000)
+		return(
+			u64(len(feature_type)) +
+			u64(len(geometry_type)) +
+			u64(abs_f64(x) * 1000) \
+		)
 	case .Citm:
 		id, _ := oj.read_i64(r, "performances.0.id")
 		event_id, _ := oj.read_i64(r, "performances.0.eventId")

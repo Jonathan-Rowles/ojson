@@ -55,7 +55,12 @@ print_header :: proc() {
 	physical, logical, cores_ok := sysinfo.cpu_core_count()
 	if name := sysinfo.cpu_name(); name != "" {
 		if cores_ok {
-			fmt.printfln("  cpu     %s (%d physical, %d logical)", name, physical, logical)
+			fmt.printfln(
+				"  cpu     %s (%d physical, %d logical)",
+				name,
+				physical,
+				logical,
+			)
 		} else {
 			fmt.printfln("  cpu     %s", name)
 		}
@@ -108,12 +113,36 @@ main :: proc() {
 		{"parse", "twitter.json", .Twitter, bench_parse, twitter, 100, true},
 		{"parse", "canada.json", .Canada, bench_parse, canada, 30, true},
 		{"parse", "citm_catalog.json", .Citm, bench_parse, citm, 50, true},
-		{"extract", "twitter.json", .Twitter, bench_extract, twitter, 100, true},
+		{
+			"extract",
+			"twitter.json",
+			.Twitter,
+			bench_extract,
+			twitter,
+			100,
+			true,
+		},
 		{"extract", "canada.json", .Canada, bench_extract, canada, 30, true},
 		{"extract", "citm_catalog.json", .Citm, bench_extract, citm, 50, true},
-		{"access", "twitter.json", .Twitter, bench_access, twitter, 100, false},
+		{
+			"access",
+			"twitter.json",
+			.Twitter,
+			bench_access,
+			twitter,
+			100,
+			false,
+		},
 		{"access", "citm_catalog.json", .Citm, bench_access, citm, 40, false},
-		{"oneshot", "small struct", .Small, bench_oneshot, small, 50_000, true},
+		{
+			"oneshot",
+			"small struct",
+			.Small,
+			bench_oneshot,
+			small,
+			50_000,
+			true,
+		},
 	}
 
 	print_header()
@@ -126,7 +155,9 @@ main :: proc() {
 		"per-op",
 		"MB/s",
 	)
-	fmt.println("  -------------------------------------------------------------------------")
+	fmt.println(
+		"  -------------------------------------------------------------------------",
+	)
 
 	total: u64
 	for job in jobs {
@@ -150,6 +181,10 @@ main :: proc() {
 	fmt.println()
 	fmt.println("  parse    parse the whole document, reusing one Reader")
 	fmt.println("  extract  parse, then read a few known fields by path")
-	fmt.println("  access   parse once, then read fields from every array element")
-	fmt.println("  oneshot  full setup, parse, read all fields and teardown, every call")
+	fmt.println(
+		"  access   parse once, then read fields from every array element",
+	)
+	fmt.println(
+		"  oneshot  full setup, parse, read all fields and teardown, every call",
+	)
 }

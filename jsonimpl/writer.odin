@@ -16,7 +16,14 @@ init_writer :: proc(
 	bytes.buffer_init_allocator(&w.buffer, 0, buffer_size, allocator)
 }
 
-marshal_to :: proc(w: ^Writer, value: any, pretty := false) -> (result: []byte, err: Error) {
+marshal_to :: proc(
+	w: ^Writer,
+	value: any,
+	pretty := false,
+) -> (
+	result: []byte,
+	err: Error,
+) {
 	bytes.buffer_reset(&w.buffer)
 
 	opts := stdjson.Marshal_Options {
@@ -36,7 +43,13 @@ destroy_writer :: proc(w: ^Writer) {
 	bytes.buffer_destroy(&w.buffer)
 }
 
-pretty_print :: proc(data: []byte, allocator := context.allocator) -> (string, Error) {
+pretty_print :: proc(
+	data: []byte,
+	allocator := context.allocator,
+) -> (
+	string,
+	Error,
+) {
 	parsed, parse_err := stdjson.parse(data, allocator = allocator)
 	if parse_err != nil {
 		return "", .Invalid_JSON
@@ -220,8 +233,14 @@ write_escaped :: proc(w: ^Writer, s: string) {
 		case:
 			if ch < 0x20 {
 				bytes.buffer_write_string(&w.buffer, `\u00`)
-				bytes.buffer_write_byte(&w.buffer, hex_digit_lower((int(ch) >> 4) & 0xf))
-				bytes.buffer_write_byte(&w.buffer, hex_digit_lower(int(ch) & 0xf))
+				bytes.buffer_write_byte(
+					&w.buffer,
+					hex_digit_lower((int(ch) >> 4) & 0xf),
+				)
+				bytes.buffer_write_byte(
+					&w.buffer,
+					hex_digit_lower(int(ch) & 0xf),
+				)
 			} else {
 				encoded, width := utf8.encode_rune(ch)
 				bytes.buffer_write(&w.buffer, encoded[:width])

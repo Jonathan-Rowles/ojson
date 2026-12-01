@@ -19,7 +19,11 @@ Object_Iterator :: oj.Object_Iterator
 //	ojson.init(&r)
 //	defer ojson.destroy(&r)
 
-init_reader :: proc(r: ^Reader, size := DEFAULT_READER_SIZE, allocator := context.allocator) {
+init_reader :: proc(
+	r: ^Reader,
+	size := DEFAULT_READER_SIZE,
+	allocator := context.allocator,
+) {
 	oj.init_reader(r, size, allocator)
 }
 
@@ -68,7 +72,13 @@ parse :: proc {
 // Reading by dot-separated path from the document root, e.g. "items.0.price".
 
 @(require_results)
-read_string_path :: proc(r: ^Reader, path: string) -> (value: string, err: Error) {
+read_string_path :: proc(
+	r: ^Reader,
+	path: string,
+) -> (
+	value: string,
+	err: Error,
+) {
 	return oj.read_string(r, path)
 }
 
@@ -105,7 +115,13 @@ read_bool_path :: proc(r: ^Reader, path: string) -> (value: bool, err: Error) {
 }
 
 @(require_results)
-read_raw_path :: proc(r: ^Reader, path: string) -> (value: string, err: Error) {
+read_raw_path :: proc(
+	r: ^Reader,
+	path: string,
+) -> (
+	value: string,
+	err: Error,
+) {
 	return oj.read_raw(r, path)
 }
 
@@ -152,12 +168,26 @@ element_value_type :: proc(r: ^Reader, elem: Element) -> Value_Type {
 }
 
 @(require_results)
-array_element_path :: proc(r: ^Reader, path: string, index: int) -> (Element, Error) {
+array_element_path :: proc(
+	r: ^Reader,
+	path: string,
+	index: int,
+) -> (
+	Element,
+	Error,
+) {
 	return oj.array_element(r, path, index)
 }
 
 @(require_results)
-array_element_from :: proc(r: ^Reader, elem: Element, index: int) -> (Element, Error) {
+array_element_from :: proc(
+	r: ^Reader,
+	elem: Element,
+	index: int,
+) -> (
+	Element,
+	Error,
+) {
 	return oj.array_element_from(r, elem, index)
 }
 
@@ -167,12 +197,26 @@ array_element :: proc {
 }
 
 @(require_results)
-obj_element_path :: proc(r: ^Reader, path: string, key: string) -> (Element, Error) {
+obj_element_path :: proc(
+	r: ^Reader,
+	path: string,
+	key: string,
+) -> (
+	Element,
+	Error,
+) {
 	return oj.obj_element(r, path, key)
 }
 
 @(require_results)
-obj_element_from :: proc(r: ^Reader, elem: Element, key: string) -> (Element, Error) {
+obj_element_from :: proc(
+	r: ^Reader,
+	elem: Element,
+	key: string,
+) -> (
+	Element,
+	Error,
+) {
 	return oj.obj_element_from(r, elem, key)
 }
 
@@ -248,7 +292,13 @@ next_element :: proc(it: ^Array_Iterator) -> (elem: Element, ok: bool) {
 }
 
 @(require_results)
-next_pair :: proc(it: ^Object_Iterator) -> (key: string, value: Element, ok: bool) {
+next_pair :: proc(
+	it: ^Object_Iterator,
+) -> (
+	key: string,
+	value: Element,
+	ok: bool,
+) {
 	return oj.next_pair(it)
 }
 
@@ -270,7 +320,14 @@ parse_int_key :: proc($T: typeid, key: string) -> (value: T, ok: bool) {
 // Reading a named field of an element.
 
 @(require_results)
-read_string_elem :: proc(r: ^Reader, elem: Element, field: string) -> (value: string, err: Error) {
+read_string_elem :: proc(
+	r: ^Reader,
+	elem: Element,
+	field: string,
+) -> (
+	value: string,
+	err: Error,
+) {
 	return oj.read_string_elem(r, elem, field)
 }
 
@@ -288,34 +345,75 @@ read_string_prefix_elem :: proc(
 }
 
 @(require_results)
-read_int_elem :: proc(r: ^Reader, elem: Element, field: string) -> (value: int, err: Error) {
+read_int_elem :: proc(
+	r: ^Reader,
+	elem: Element,
+	field: string,
+) -> (
+	value: int,
+	err: Error,
+) {
 	return oj.read_int_elem(r, elem, field)
 }
 
 @(require_results)
-read_i64_elem :: proc(r: ^Reader, elem: Element, field: string) -> (value: i64, err: Error) {
+read_i64_elem :: proc(
+	r: ^Reader,
+	elem: Element,
+	field: string,
+) -> (
+	value: i64,
+	err: Error,
+) {
 	return oj.read_i64_elem(r, elem, field)
 }
 
 @(require_results)
-read_f64_elem :: proc(r: ^Reader, elem: Element, field: string) -> (value: f64, err: Error) {
+read_f64_elem :: proc(
+	r: ^Reader,
+	elem: Element,
+	field: string,
+) -> (
+	value: f64,
+	err: Error,
+) {
 	return oj.read_f64_elem(r, elem, field)
 }
 
 @(require_results)
-read_bool_elem :: proc(r: ^Reader, elem: Element, field: string) -> (value: bool, err: Error) {
+read_bool_elem :: proc(
+	r: ^Reader,
+	elem: Element,
+	field: string,
+) -> (
+	value: bool,
+	err: Error,
+) {
 	return oj.read_bool_elem(r, elem, field)
 }
 
 @(require_results)
-read_raw_elem :: proc(r: ^Reader, elem: Element, field: string) -> (value: string, err: Error) {
+read_raw_elem :: proc(
+	r: ^Reader,
+	elem: Element,
+	field: string,
+) -> (
+	value: string,
+	err: Error,
+) {
 	return oj.read_raw_elem(r, elem, field)
 }
 
 // Reading the value an element itself holds.
 
 @(require_results)
-read_string_value :: proc(r: ^Reader, elem: Element) -> (value: string, err: Error) {
+read_string_value :: proc(
+	r: ^Reader,
+	elem: Element,
+) -> (
+	value: string,
+	err: Error,
+) {
 	return oj.read_string_value(r, elem)
 }
 
@@ -347,7 +445,13 @@ read_f64_value :: proc(r: ^Reader, elem: Element) -> (value: f64, err: Error) {
 }
 
 @(require_results)
-read_bool_value :: proc(r: ^Reader, elem: Element) -> (value: bool, err: Error) {
+read_bool_value :: proc(
+	r: ^Reader,
+	elem: Element,
+) -> (
+	value: bool,
+	err: Error,
+) {
 	return oj.read_bool_value(r, elem)
 }
 
@@ -523,11 +627,24 @@ writer_string :: proc(w: ^Writer) -> string {
 	return oj.writer_string(w)
 }
 
-marshal_to :: proc(w: ^Writer, value: any, pretty := false) -> (result: []byte, err: Error) {
+marshal_to :: proc(
+	w: ^Writer,
+	value: any,
+	pretty := false,
+) -> (
+	result: []byte,
+	err: Error,
+) {
 	return oj.marshal_to(w, value, pretty)
 }
 
-pretty_print :: proc(data: []byte, allocator := context.allocator) -> (string, Error) {
+pretty_print :: proc(
+	data: []byte,
+	allocator := context.allocator,
+) -> (
+	string,
+	Error,
+) {
 	return oj.pretty_print(data, allocator)
 }
 

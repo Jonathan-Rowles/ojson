@@ -31,7 +31,10 @@ test_parse_nested_object :: proc(t: ^testing.T) {
 	init_reader(&r)
 	defer destroy_reader(&r)
 
-	err := parse(&r, transmute([]byte)string(`{"user": {"name": "alice", "age": 30}}`))
+	err := parse(
+		&r,
+		transmute([]byte)string(`{"user": {"name": "alice", "age": 30}}`),
+	)
 	testing.expect_value(t, err, Error.OK)
 
 	name, name_err := read_string(&r, "user.name")
@@ -71,7 +74,10 @@ test_parse_booleans :: proc(t: ^testing.T) {
 	init_reader(&r)
 	defer destroy_reader(&r)
 
-	err := parse(&r, transmute([]byte)string(`{"active": true, "deleted": false}`))
+	err := parse(
+		&r,
+		transmute([]byte)string(`{"active": true, "deleted": false}`),
+	)
 	testing.expect_value(t, err, Error.OK)
 
 	active, active_err := read_bool(&r, "active")
@@ -100,7 +106,10 @@ test_parse_float :: proc(t: ^testing.T) {
 	init_reader(&r)
 	defer destroy_reader(&r)
 
-	err := parse(&r, transmute([]byte)string(`{"pi": 3.14159, "neg": -1.5e10}`))
+	err := parse(
+		&r,
+		transmute([]byte)string(`{"pi": 3.14159, "neg": -1.5e10}`),
+	)
 	testing.expect_value(t, err, Error.OK)
 
 	pi, pi_err := read_f64(&r, "pi")
@@ -118,7 +127,12 @@ test_parse_escaped_string :: proc(t: ^testing.T) {
 	init_reader(&r)
 	defer destroy_reader(&r)
 
-	err := parse(&r, transmute([]byte)string(`{"msg": "hello\nworld", "quote": "say \"hi\""}`))
+	err := parse(
+		&r,
+		transmute([]byte)string(
+			`{"msg": "hello\nworld", "quote": "say \"hi\""}`,
+		),
+	)
 	testing.expect_value(t, err, Error.OK)
 
 	msg, msg_err := read_string(&r, "msg")
@@ -175,7 +189,12 @@ test_array_of_objects :: proc(t: ^testing.T) {
 	init_reader(&r)
 	defer destroy_reader(&r)
 
-	err := parse(&r, transmute([]byte)string(`{"users": [{"name": "alice"}, {"name": "bob"}]}`))
+	err := parse(
+		&r,
+		transmute([]byte)string(
+			`{"users": [{"name": "alice"}, {"name": "bob"}]}`,
+		),
+	)
 	testing.expect_value(t, err, Error.OK)
 
 	first_name, first_err := read_string(&r, "users.0.name")
@@ -214,7 +233,10 @@ test_unicode_escape :: proc(t: ^testing.T) {
 	init_reader(&r)
 	defer destroy_reader(&r)
 
-	err := parse(&r, transmute([]byte)string(`{"emoji": "\u0048\u0065\u006c\u006c\u006f"}`))
+	err := parse(
+		&r,
+		transmute([]byte)string(`{"emoji": "\u0048\u0065\u006c\u006c\u006f"}`),
+	)
 	testing.expect_value(t, err, Error.OK)
 
 	emoji, emoji_err := read_string(&r, "emoji")
@@ -459,7 +481,11 @@ test_writer_escapes_mixed_control_and_utf8 :: proc(t: ^testing.T) {
 	defer destroy_writer(&w)
 
 	write_string(&w, "tab\there\x0bverté世\x1a")
-	testing.expect_value(t, writer_string(&w), `"tab\there\u000bverté世\u001a"`)
+	testing.expect_value(
+		t,
+		writer_string(&w),
+		`"tab\there\u000bverté世\u001a"`,
+	)
 }
 
 @(test)
@@ -499,7 +525,11 @@ test_writer_float_round_trip :: proc(t: ^testing.T) {
 	write_f64(&w, 123456789.123456789)
 	write_f32(&w, 0.1)
 	write_array_end(&w)
-	testing.expect_value(t, writer_string(&w), `[3.25,0.001,-2.5,0,123456789.12345679,0.1]`)
+	testing.expect_value(
+		t,
+		writer_string(&w),
+		`[3.25,0.001,-2.5,0,123456789.12345679,0.1]`,
+	)
 }
 
 @(test)
@@ -565,7 +595,10 @@ test_element_at :: proc(t: ^testing.T) {
 	init_reader(&r)
 	defer destroy_reader(&r)
 
-	err := parse(&r, transmute([]byte)string(`{"user": {"name": "alice", "age": 30}}`))
+	err := parse(
+		&r,
+		transmute([]byte)string(`{"user": {"name": "alice", "age": 30}}`),
+	)
 	testing.expect_value(t, err, Error.OK)
 
 	user_elem, elem_err := element_at(&r, "user")
@@ -625,7 +658,10 @@ test_array_elements_from :: proc(t: ^testing.T) {
 	init_reader(&r)
 	defer destroy_reader(&r)
 
-	err := parse(&r, transmute([]byte)string(`{"data": {"values": [1, 2, 3]}}`))
+	err := parse(
+		&r,
+		transmute([]byte)string(`{"data": {"values": [1, 2, 3]}}`),
+	)
 	testing.expect_value(t, err, Error.OK)
 
 	data_elem, _ := element_at(&r, "data")
@@ -643,7 +679,10 @@ test_obj_element_from :: proc(t: ^testing.T) {
 	init_reader(&r)
 	defer destroy_reader(&r)
 
-	err := parse(&r, transmute([]byte)string(`{"outer": {"inner": {"value": 42}}}`))
+	err := parse(
+		&r,
+		transmute([]byte)string(`{"outer": {"inner": {"value": 42}}}`),
+	)
 	testing.expect_value(t, err, Error.OK)
 
 	outer, _ := element_at(&r, "outer")
@@ -801,7 +840,9 @@ test_string_to_number_coercion :: proc(t: ^testing.T) {
 
 	err := parse(
 		&r,
-		transmute([]byte)string(`{"price": "0.55", "quantity": "123", "rate": "3.14159"}`),
+		transmute([]byte)string(
+			`{"price": "0.55", "quantity": "123", "rate": "3.14159"}`,
+		),
 	)
 	testing.expect_value(t, err, Error.OK)
 
@@ -820,7 +861,11 @@ test_string_to_number_coercion :: proc(t: ^testing.T) {
 	root := root_element(&r)
 	rate, rate_err := read_f64_elem(&r, root, "rate")
 	testing.expect_value(t, rate_err, Error.OK)
-	testing.expect(t, rate > 3.14 && rate < 3.15, "rate should be approximately 3.14159")
+	testing.expect(
+		t,
+		rate > 3.14 && rate < 3.15,
+		"rate should be approximately 3.14159",
+	)
 }
 
 @(test)
@@ -930,7 +975,13 @@ test_simd_number_boundaries :: proc(t: ^testing.T) {
 		defer delete(json)
 
 		err := parse(&r, transmute([]byte)json)
-		testing.expectf(t, err == .OK, "failed parsing number len %d: %v", len(num), err)
+		testing.expectf(
+			t,
+			err == .OK,
+			"failed parsing number len %d: %v",
+			len(num),
+			err,
+		)
 	}
 }
 
@@ -952,7 +1003,13 @@ test_simd_string_boundaries :: proc(t: ^testing.T) {
 
 		val, val_err := read_string(&r, "k")
 		testing.expectf(t, val_err == .OK, "read failed with string len %d", n)
-		testing.expectf(t, len(val) == n, "wrong string len: got %d expected %d", len(val), n)
+		testing.expectf(
+			t,
+			len(val) == n,
+			"wrong string len: got %d expected %d",
+			len(val),
+			n,
+		)
 	}
 }
 
@@ -970,7 +1027,13 @@ test_simd_string_escape_boundaries :: proc(t: ^testing.T) {
 		defer delete(json)
 
 		err := parse(&r, transmute([]byte)json)
-		testing.expectf(t, err == .OK, "failed with escape at pos %d: %v", pos, err)
+		testing.expectf(
+			t,
+			err == .OK,
+			"failed with escape at pos %d: %v",
+			pos,
+			err,
+		)
 	}
 }
 
@@ -1097,14 +1160,24 @@ test_parse_int_key_ranges :: proc(t: ^testing.T) {
 		ok:       bool,
 	}
 
-	u8_cases := []Case{{"0", 0, true}, {"255", 255, true}, {"256", 0, false}, {"-1", 0, false}}
+	u8_cases := []Case {
+		{"0", 0, true},
+		{"255", 255, true},
+		{"256", 0, false},
+		{"-1", 0, false},
+	}
 	for c in u8_cases {
 		v, ok := parse_int_key(u8, c.key)
 		testing.expect_value(t, ok, c.ok)
 		testing.expect_value(t, i64(v), c.ok ? c.expected : 0)
 	}
 
-	i8_cases := []Case{{"-128", -128, true}, {"127", 127, true}, {"128", 0, false}, {"-129", 0, false}}
+	i8_cases := []Case {
+		{"-128", -128, true},
+		{"127", 127, true},
+		{"128", 0, false},
+		{"-129", 0, false},
+	}
 	for c in i8_cases {
 		v, ok := parse_int_key(i8, c.key)
 		testing.expect_value(t, ok, c.ok)
@@ -1224,10 +1297,18 @@ test_extract_raw_string_matches_scan :: proc(t: ^testing.T) {
 			testing.expect_value(t, err, Error.OK)
 
 			end := scan_string_end(doc, int(val.input_pos))
-			testing.expect(t, end >= 0, "the scanning oracle must find the closing quote")
+			testing.expect(
+				t,
+				end >= 0,
+				"the scanning oracle must find the closing quote",
+			)
 			testing.expect_value(t, raw, doc[int(val.input_pos):end])
 		}
-		testing.expect(t, strings_seen > 0, "every document here holds strings")
+		testing.expect(
+			t,
+			strings_seen > 0,
+			"every document here holds strings",
+		)
 	}
 }
 
@@ -1265,7 +1346,11 @@ test_read_string_prefix_limits :: proc(t: ^testing.T) {
 	init_reader(&r)
 	defer destroy_reader(&r)
 
-	testing.expect_value(t, parse(&r, transmute([]byte)string(`{"v":"abcdef","e":"a\nb"}`)), Error.OK)
+	testing.expect_value(
+		t,
+		parse(&r, transmute([]byte)string(`{"v":"abcdef","e":"a\nb"}`)),
+		Error.OK,
+	)
 
 	Case :: struct {
 		key:      string,
@@ -1384,7 +1469,10 @@ points_into :: proc(s: string, data: []byte) -> bool {
 		return false
 	}
 	base := uintptr(raw_data(data))
-	return uintptr(raw_data(s)) >= base && uintptr(raw_data(s)) < base + uintptr(len(data))
+	return(
+		uintptr(raw_data(s)) >= base &&
+		uintptr(raw_data(s)) < base + uintptr(len(data)) \
+	)
 }
 
 @(test)
@@ -1393,23 +1481,37 @@ test_read_string_prefix_does_not_copy :: proc(t: ^testing.T) {
 	init_reader(&r)
 	defer destroy_reader(&r)
 
-	data := transmute([]byte)string(`{"plain":"abcdefghij","late":"abcdefghij\nx"}`)
+	data := transmute([]byte)string(
+		`{"plain":"abcdefghij","late":"abcdefghij\nx"}`,
+	)
 	testing.expect_value(t, parse(&r, data), Error.OK)
 
 	plain, plain_err := read_string_prefix(&r, "plain", 4)
 	testing.expect_value(t, plain_err, Error.OK)
 	testing.expect_value(t, plain, "abcd")
-	testing.expect(t, points_into(plain, data), "an unescaped value is a view into the input")
+	testing.expect(
+		t,
+		points_into(plain, data),
+		"an unescaped value is a view into the input",
+	)
 
 	late, late_err := read_string_prefix(&r, "late", 4)
 	testing.expect_value(t, late_err, Error.OK)
 	testing.expect_value(t, late, "abcd")
-	testing.expect(t, points_into(late, data), "a prefix that stops before the first escape is a view too")
+	testing.expect(
+		t,
+		points_into(late, data),
+		"a prefix that stops before the first escape is a view too",
+	)
 
 	copied, copied_err := read_string_prefix(&r, "late", 11)
 	testing.expect_value(t, copied_err, Error.OK)
 	testing.expect_value(t, copied, "abcdefghij\n")
-	testing.expect(t, !points_into(copied, data), "a prefix that spans an escape is materialised")
+	testing.expect(
+		t,
+		!points_into(copied, data),
+		"a prefix that spans an escape is materialised",
+	)
 }
 
 @(test)
@@ -1425,7 +1527,11 @@ test_read_string_prefix_rejects_other_types :: proc(t: ^testing.T) {
 	_, unparsed_err := read_string_prefix(&empty, "v", 8)
 	testing.expect_value(t, unparsed_err, Error.Not_Parsed)
 
-	testing.expect_value(t, parse(&r, transmute([]byte)string(`{"n":42,"o":{"k":1},"a":[1]}`)), Error.OK)
+	testing.expect_value(
+		t,
+		parse(&r, transmute([]byte)string(`{"n":42,"o":{"k":1},"a":[1]}`)),
+		Error.OK,
+	)
 
 	_, missing_err := read_string_prefix(&r, "nope", 8)
 	testing.expect_value(t, missing_err, Error.Key_Not_Found)
@@ -1485,7 +1591,9 @@ ones_array :: proc(count: int) -> string {
 }
 
 @(test)
-test_parse_reports_out_of_memory_when_an_array_cannot_grow :: proc(t: ^testing.T) {
+test_parse_reports_out_of_memory_when_an_array_cannot_grow :: proc(
+	t: ^testing.T,
+) {
 	backing: [8 * mem.Kilobyte]byte
 	arena: mem.Arena
 	mem.arena_init(&arena, backing[:])
@@ -1509,7 +1617,9 @@ test_parse_reports_out_of_memory_when_an_array_cannot_grow :: proc(t: ^testing.T
 }
 
 @(test)
-test_parse_reports_out_of_memory_when_the_block_cannot_be_made :: proc(t: ^testing.T) {
+test_parse_reports_out_of_memory_when_the_block_cannot_be_made :: proc(
+	t: ^testing.T,
+) {
 	backing: [mem.Kilobyte]byte
 	arena: mem.Arena
 	mem.arena_init(&arena, backing[:])
@@ -1632,22 +1742,39 @@ expect_wide_nested_document :: proc(t: ^testing.T, r: ^Reader) {
 		strings.write_int(&path, i)
 		row := strings.to_string(path)
 
-		id, id_err := read_int(r, strings.concatenate({row, ".id"}, context.temp_allocator))
+		id, id_err := read_int(
+			r,
+			strings.concatenate({row, ".id"}, context.temp_allocator),
+		)
 		testing.expect_value(t, id_err, Error.OK)
 		testing.expect_value(t, id, i)
 
-		first, first_err := read_int(r, strings.concatenate({row, ".inner.tags.0"}, context.temp_allocator))
+		first, first_err := read_int(
+			r,
+			strings.concatenate(
+				{row, ".inner.tags.0"},
+				context.temp_allocator,
+			),
+		)
 		testing.expect_value(t, first_err, Error.OK)
 		testing.expect_value(t, first, i)
 
-		second, second_err := read_int(r, strings.concatenate({row, ".inner.tags.1"}, context.temp_allocator))
+		second, second_err := read_int(
+			r,
+			strings.concatenate(
+				{row, ".inner.tags.1"},
+				context.temp_allocator,
+			),
+		)
 		testing.expect_value(t, second_err, Error.OK)
 		testing.expect_value(t, second, i + 1)
 	}
 }
 
 @(test)
-test_reader_parses_correctly_after_out_of_memory_at_every_allocation :: proc(t: ^testing.T) {
+test_reader_parses_correctly_after_out_of_memory_at_every_allocation :: proc(
+	t: ^testing.T,
+) {
 	doc := transmute([]byte)wide_nested_document()
 
 	clean := Failing_Allocator {
@@ -1655,7 +1782,10 @@ test_reader_parses_correctly_after_out_of_memory_at_every_allocation :: proc(t: 
 	}
 	{
 		r: Reader
-		init_reader(&r, allocator = mem.Allocator{failing_allocator_proc, &clean})
+		init_reader(
+			&r,
+			allocator = mem.Allocator{failing_allocator_proc, &clean},
+		)
 		defer destroy_reader(&r)
 		testing.expect_value(t, parse(&r, doc), Error.OK)
 		expect_wide_nested_document(t, &r)
@@ -1681,7 +1811,13 @@ test_reader_parses_correctly_after_out_of_memory_at_every_allocation :: proc(t: 
 
 		f.fail_at = 0
 		second := parse(&r, doc)
-		testing.expectf(t, second == .OK, "failing allocation %d: second parse returned %v", fail_at, second)
+		testing.expectf(
+			t,
+			second == .OK,
+			"failing allocation %d: second parse returned %v",
+			fail_at,
+			second,
+		)
 		if second == .OK {
 			expect_wide_nested_document(t, &r)
 		}

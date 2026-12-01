@@ -186,7 +186,11 @@ test_to_snake_case_no_double_underscore :: proc(t: ^testing.T) {
 		to_snake_case("Anthropic_Content_Block", alloc),
 		"anthropic_content_block",
 	)
-	testing.expect_value(t, to_snake_case("OpenAI_Request", alloc), "open_ai_request")
+	testing.expect_value(
+		t,
+		to_snake_case("OpenAI_Request", alloc),
+		"open_ai_request",
+	)
 }
 
 @(test)
@@ -229,7 +233,11 @@ test_is_integer_type_true :: proc(t: ^testing.T) {
 
 @(test)
 test_is_integer_type_false :: proc(t: ^testing.T) {
-	testing.expect(t, !is_integer_type("string"), "string should not be integer")
+	testing.expect(
+		t,
+		!is_integer_type("string"),
+		"string should not be integer",
+	)
 	testing.expect(t, !is_integer_type("bool"), "bool should not be integer")
 	testing.expect(t, !is_integer_type("f32"), "f32 should not be integer")
 	testing.expect(t, !is_integer_type("f64"), "f64 should not be integer")
@@ -272,14 +280,31 @@ test_generate_simple_struct :: proc(t: ^testing.T) {
 	)
 	append(
 		&info.fields,
-		Field_Info{odin_name = "age", json_name = "age", type_kind = .Int, type_name = "int"},
+		Field_Info {
+			odin_name = "age",
+			json_name = "age",
+			type_kind = .Int,
+			type_name = "int",
+		},
 	)
 
 	code := generate_code({info}, nil, "json", "", "", alloc)
 
-	testing.expect(t, strings.contains(code, "unmarshal_user"), "should contain unmarshal_user")
-	testing.expect(t, strings.contains(code, "read_string"), "should contain read_string")
-	testing.expect(t, strings.contains(code, "read_int"), "should contain read_int")
+	testing.expect(
+		t,
+		strings.contains(code, "unmarshal_user"),
+		"should contain unmarshal_user",
+	)
+	testing.expect(
+		t,
+		strings.contains(code, "read_string"),
+		"should contain read_string",
+	)
+	testing.expect(
+		t,
+		strings.contains(code, "read_int"),
+		"should contain read_int",
+	)
 }
 
 @(test)
@@ -412,12 +437,21 @@ test_generate_integer_cast :: proc(t: ^testing.T) {
 	}
 	append(
 		&info.fields,
-		Field_Info{odin_name = "count", json_name = "count", type_kind = .U32, type_name = "u32"},
+		Field_Info {
+			odin_name = "count",
+			json_name = "count",
+			type_kind = .U32,
+			type_name = "u32",
+		},
 	)
 
 	code := generate_code({info}, nil, "json", "", "", alloc)
 
-	testing.expect(t, strings.contains(code, "u32(val)"), "should contain u32 cast")
+	testing.expect(
+		t,
+		strings.contains(code, "u32(val)"),
+		"should contain u32 cast",
+	)
 	testing.expect(t, strings.contains(code, "read_i64"), "should read as i64")
 }
 
@@ -435,12 +469,21 @@ test_generate_float_cast :: proc(t: ^testing.T) {
 	}
 	append(
 		&info.fields,
-		Field_Info{odin_name = "value", json_name = "value", type_kind = .F32, type_name = "f32"},
+		Field_Info {
+			odin_name = "value",
+			json_name = "value",
+			type_kind = .F32,
+			type_name = "f32",
+		},
 	)
 
 	code := generate_code({info}, nil, "json", "", "", alloc)
 
-	testing.expect(t, strings.contains(code, "f32(val)"), "should contain f32 cast")
+	testing.expect(
+		t,
+		strings.contains(code, "f32(val)"),
+		"should contain f32 cast",
+	)
 	testing.expect(t, strings.contains(code, "read_f64"), "should read as f64")
 }
 
@@ -469,9 +512,21 @@ test_generate_array_struct :: proc(t: ^testing.T) {
 
 	code := generate_code({info}, nil, "json", "", "", alloc)
 
-	testing.expect(t, strings.contains(code, "array_elements_from"), "should get array elements")
-	testing.expect(t, strings.contains(code, "make([]User"), "should make User slice")
-	testing.expect(t, strings.contains(code, "unmarshal_user"), "should call unmarshal_user")
+	testing.expect(
+		t,
+		strings.contains(code, "array_elements_from"),
+		"should get array elements",
+	)
+	testing.expect(
+		t,
+		strings.contains(code, "make([]User"),
+		"should make User slice",
+	)
+	testing.expect(
+		t,
+		strings.contains(code, "unmarshal_user"),
+		"should call unmarshal_user",
+	)
 }
 
 @(test)
@@ -499,9 +554,21 @@ test_generate_array_primitive :: proc(t: ^testing.T) {
 
 	code := generate_code({info}, nil, "json", "", "", alloc)
 
-	testing.expect(t, strings.contains(code, "array_elements_from"), "should get array elements")
-	testing.expect(t, strings.contains(code, "make([]int"), "should make int slice")
-	testing.expect(t, strings.contains(code, "read_int"), "should read int elements")
+	testing.expect(
+		t,
+		strings.contains(code, "array_elements_from"),
+		"should get array elements",
+	)
+	testing.expect(
+		t,
+		strings.contains(code, "make([]int"),
+		"should make int slice",
+	)
+	testing.expect(
+		t,
+		strings.contains(code, "read_int"),
+		"should read int elements",
+	)
 }
 
 @(test)
@@ -673,8 +740,16 @@ Person :: struct {
 		}
 	}
 	testing.expect(t, address_field_idx >= 0, "should find address field")
-	testing.expect_value(t, person.fields[address_field_idx].type_kind, Type_Kind.Struct)
-	testing.expect_value(t, person.fields[address_field_idx].type_name, "Address")
+	testing.expect_value(
+		t,
+		person.fields[address_field_idx].type_kind,
+		Type_Kind.Struct,
+	)
+	testing.expect_value(
+		t,
+		person.fields[address_field_idx].type_name,
+		"Address",
+	)
 }
 
 @(test)
@@ -685,10 +760,13 @@ test_parse_array_field :: proc(t: ^testing.T) {
 	alloc := mem.arena_allocator(&arena)
 	context.allocator = alloc
 
-	source := `package test
+	source :=
+		`package test
 
 Group :: struct {
-	names: []string ` + "`json:\"names\"`" + `,
+	names: []string ` +
+		"`json:\"names\"`" +
+		`,
 }
 `
 
@@ -716,7 +794,11 @@ Group :: struct {
 
 	testing.expect_value(t, len(structs), 1)
 	testing.expect_value(t, len(structs[0].fields), 1)
-	testing.expect_value(t, structs[0].fields[0].type_kind, Type_Kind.Array_Primitive)
+	testing.expect_value(
+		t,
+		structs[0].fields[0].type_kind,
+		Type_Kind.Array_Primitive,
+	)
 	testing.expect_value(t, structs[0].fields[0].element_type, "string")
 }
 
@@ -728,10 +810,13 @@ test_parse_dynamic_array_field :: proc(t: ^testing.T) {
 	alloc := mem.arena_allocator(&arena)
 	context.allocator = alloc
 
-	source := `package test
+	source :=
+		`package test
 
 Group :: struct {
-	items: [dynamic]int ` + "`json:\"items\"`" + `,
+	items: [dynamic]int ` +
+		"`json:\"items\"`" +
+		`,
 }
 `
 
@@ -758,7 +843,11 @@ Group :: struct {
 
 	testing.expect_value(t, len(structs), 1)
 	testing.expect_value(t, len(structs[0].fields), 1)
-	testing.expect_value(t, structs[0].fields[0].type_kind, Type_Kind.Dynamic_Primitive)
+	testing.expect_value(
+		t,
+		structs[0].fields[0].type_kind,
+		Type_Kind.Dynamic_Primitive,
+	)
 	testing.expect_value(t, structs[0].fields[0].element_type, "int")
 }
 
@@ -866,22 +955,51 @@ test_marshal_simple_struct :: proc(t: ^testing.T) {
 	)
 	append(
 		&info.fields,
-		Field_Info{odin_name = "age", json_name = "age", type_kind = .Int, type_name = "int"},
+		Field_Info {
+			odin_name = "age",
+			json_name = "age",
+			type_kind = .Int,
+			type_name = "int",
+		},
 	)
 
 	code := generate_code({info}, nil, "json", "", "", alloc)
 
-	testing.expect(t, strings.contains(code, "marshal_user"), "should contain marshal_user")
-	testing.expect(t, strings.contains(code, "write_object_start"), "should start object")
-	testing.expect(t, strings.contains(code, "write_object_end"), "should end object")
-	testing.expect(t, strings.contains(code, `write_key(w, "name")`), "should write name key")
+	testing.expect(
+		t,
+		strings.contains(code, "marshal_user"),
+		"should contain marshal_user",
+	)
+	testing.expect(
+		t,
+		strings.contains(code, "write_object_start"),
+		"should start object",
+	)
+	testing.expect(
+		t,
+		strings.contains(code, "write_object_end"),
+		"should end object",
+	)
+	testing.expect(
+		t,
+		strings.contains(code, `write_key(w, "name")`),
+		"should write name key",
+	)
 	testing.expect(
 		t,
 		strings.contains(code, "write_string(w, value.name)"),
 		"should write string field",
 	)
-	testing.expect(t, strings.contains(code, `write_key(w, "age")`), "should write age key")
-	testing.expect(t, strings.contains(code, "write_int(w, value.age)"), "should write int field")
+	testing.expect(
+		t,
+		strings.contains(code, `write_key(w, "age")`),
+		"should write age key",
+	)
+	testing.expect(
+		t,
+		strings.contains(code, "write_int(w, value.age)"),
+		"should write int field",
+	)
 }
 
 @(test)
@@ -898,7 +1016,12 @@ test_marshal_nested_struct :: proc(t: ^testing.T) {
 	}
 	append(
 		&info.fields,
-		Field_Info{odin_name = "id", json_name = "id", type_kind = .Int, type_name = "int"},
+		Field_Info {
+			odin_name = "id",
+			json_name = "id",
+			type_kind = .Int,
+			type_name = "int",
+		},
 	)
 	append(
 		&info.fields,
@@ -912,8 +1035,16 @@ test_marshal_nested_struct :: proc(t: ^testing.T) {
 
 	code := generate_code({info}, nil, "json", "", "", alloc)
 
-	testing.expect(t, strings.contains(code, "marshal_order"), "should contain marshal_order")
-	testing.expect(t, strings.contains(code, `write_key(w, "user")`), "should write user key")
+	testing.expect(
+		t,
+		strings.contains(code, "marshal_order"),
+		"should contain marshal_order",
+	)
+	testing.expect(
+		t,
+		strings.contains(code, `write_key(w, "user")`),
+		"should write user key",
+	)
 	testing.expect(
 		t,
 		strings.contains(code, "marshal_user(w, value.user)"),
@@ -935,39 +1066,84 @@ test_marshal_integer_cast_types :: proc(t: ^testing.T) {
 	}
 	append(
 		&info.fields,
-		Field_Info{odin_name = "a", json_name = "a", type_kind = .I8, type_name = "i8"},
+		Field_Info {
+			odin_name = "a",
+			json_name = "a",
+			type_kind = .I8,
+			type_name = "i8",
+		},
 	)
 	append(
 		&info.fields,
-		Field_Info{odin_name = "b", json_name = "b", type_kind = .I16, type_name = "i16"},
+		Field_Info {
+			odin_name = "b",
+			json_name = "b",
+			type_kind = .I16,
+			type_name = "i16",
+		},
 	)
 	append(
 		&info.fields,
-		Field_Info{odin_name = "c", json_name = "c", type_kind = .I32, type_name = "i32"},
+		Field_Info {
+			odin_name = "c",
+			json_name = "c",
+			type_kind = .I32,
+			type_name = "i32",
+		},
 	)
 	append(
 		&info.fields,
-		Field_Info{odin_name = "d", json_name = "d", type_kind = .I64, type_name = "i64"},
+		Field_Info {
+			odin_name = "d",
+			json_name = "d",
+			type_kind = .I64,
+			type_name = "i64",
+		},
 	)
 	append(
 		&info.fields,
-		Field_Info{odin_name = "e", json_name = "e", type_kind = .U8, type_name = "u8"},
+		Field_Info {
+			odin_name = "e",
+			json_name = "e",
+			type_kind = .U8,
+			type_name = "u8",
+		},
 	)
 	append(
 		&info.fields,
-		Field_Info{odin_name = "f", json_name = "f", type_kind = .U16, type_name = "u16"},
+		Field_Info {
+			odin_name = "f",
+			json_name = "f",
+			type_kind = .U16,
+			type_name = "u16",
+		},
 	)
 	append(
 		&info.fields,
-		Field_Info{odin_name = "g", json_name = "g", type_kind = .U32, type_name = "u32"},
+		Field_Info {
+			odin_name = "g",
+			json_name = "g",
+			type_kind = .U32,
+			type_name = "u32",
+		},
 	)
 	append(
 		&info.fields,
-		Field_Info{odin_name = "h", json_name = "h", type_kind = .U64, type_name = "u64"},
+		Field_Info {
+			odin_name = "h",
+			json_name = "h",
+			type_kind = .U64,
+			type_name = "u64",
+		},
 	)
 	append(
 		&info.fields,
-		Field_Info{odin_name = "i", json_name = "i", type_kind = .Uint, type_name = "uint"},
+		Field_Info {
+			odin_name = "i",
+			json_name = "i",
+			type_kind = .Uint,
+			type_name = "uint",
+		},
 	)
 
 	code := generate_code({info}, nil, "json", "", "", alloc)
@@ -1033,15 +1209,30 @@ test_marshal_float_types :: proc(t: ^testing.T) {
 	}
 	append(
 		&info.fields,
-		Field_Info{odin_name = "a", json_name = "a", type_kind = .F16, type_name = "f16"},
+		Field_Info {
+			odin_name = "a",
+			json_name = "a",
+			type_kind = .F16,
+			type_name = "f16",
+		},
 	)
 	append(
 		&info.fields,
-		Field_Info{odin_name = "b", json_name = "b", type_kind = .F32, type_name = "f32"},
+		Field_Info {
+			odin_name = "b",
+			json_name = "b",
+			type_kind = .F32,
+			type_name = "f32",
+		},
 	)
 	append(
 		&info.fields,
-		Field_Info{odin_name = "c", json_name = "c", type_kind = .F64, type_name = "f64"},
+		Field_Info {
+			odin_name = "c",
+			json_name = "c",
+			type_kind = .F64,
+			type_name = "f64",
+		},
 	)
 
 	code := generate_code({info}, nil, "json", "", "", alloc)
@@ -1051,8 +1242,16 @@ test_marshal_float_types :: proc(t: ^testing.T) {
 		strings.contains(code, "write_f32(w, f32(value.a))"),
 		"should cast f16 to f32",
 	)
-	testing.expect(t, strings.contains(code, "write_f32(w, value.b)"), "should write f32 directly")
-	testing.expect(t, strings.contains(code, "write_f64(w, value.c)"), "should write f64")
+	testing.expect(
+		t,
+		strings.contains(code, "write_f32(w, value.b)"),
+		"should write f32 directly",
+	)
+	testing.expect(
+		t,
+		strings.contains(code, "write_f64(w, value.c)"),
+		"should write f64",
+	)
 }
 
 @(test)
@@ -1173,11 +1372,31 @@ test_marshal_array_primitive :: proc(t: ^testing.T) {
 
 	code := generate_code({info}, nil, "json", "", "", alloc)
 
-	testing.expect(t, strings.contains(code, `write_key(w, "values")`), "should write key")
-	testing.expect(t, strings.contains(code, "write_array_start"), "should start array")
-	testing.expect(t, strings.contains(code, "write_array_end"), "should end array")
-	testing.expect(t, strings.contains(code, "for item in value.values"), "should iterate slice")
-	testing.expect(t, strings.contains(code, "write_int(w, item)"), "should write int elements")
+	testing.expect(
+		t,
+		strings.contains(code, `write_key(w, "values")`),
+		"should write key",
+	)
+	testing.expect(
+		t,
+		strings.contains(code, "write_array_start"),
+		"should start array",
+	)
+	testing.expect(
+		t,
+		strings.contains(code, "write_array_end"),
+		"should end array",
+	)
+	testing.expect(
+		t,
+		strings.contains(code, "for item in value.values"),
+		"should iterate slice",
+	)
+	testing.expect(
+		t,
+		strings.contains(code, "write_int(w, item)"),
+		"should write int elements",
+	)
 }
 
 @(test)
@@ -1237,13 +1456,21 @@ test_marshal_array_struct :: proc(t: ^testing.T) {
 
 	code := generate_code({info}, nil, "json", "", "", alloc)
 
-	testing.expect(t, strings.contains(code, "write_array_start"), "should start array")
+	testing.expect(
+		t,
+		strings.contains(code, "write_array_start"),
+		"should start array",
+	)
 	testing.expect(
 		t,
 		strings.contains(code, "marshal_user(w, item)"),
 		"should marshal each struct",
 	)
-	testing.expect(t, strings.contains(code, "write_array_end"), "should end array")
+	testing.expect(
+		t,
+		strings.contains(code, "write_array_end"),
+		"should end array",
+	)
 }
 
 @(test)
@@ -1271,14 +1498,26 @@ test_marshal_dynamic_primitive :: proc(t: ^testing.T) {
 
 	code := generate_code({info}, nil, "json", "", "", alloc)
 
-	testing.expect(t, strings.contains(code, "write_array_start"), "should start array")
+	testing.expect(
+		t,
+		strings.contains(code, "write_array_start"),
+		"should start array",
+	)
 	testing.expect(
 		t,
 		strings.contains(code, "for item in value.items"),
 		"should iterate dynamic array",
 	)
-	testing.expect(t, strings.contains(code, "write_f64(w, item)"), "should write f64 elements")
-	testing.expect(t, strings.contains(code, "write_array_end"), "should end array")
+	testing.expect(
+		t,
+		strings.contains(code, "write_f64(w, item)"),
+		"should write f64 elements",
+	)
+	testing.expect(
+		t,
+		strings.contains(code, "write_array_end"),
+		"should end array",
+	)
 }
 
 @(test)
@@ -1306,7 +1545,11 @@ test_marshal_dynamic_struct :: proc(t: ^testing.T) {
 
 	code := generate_code({info}, nil, "json", "", "", alloc)
 
-	testing.expect(t, strings.contains(code, "for item in value.members"), "should iterate")
+	testing.expect(
+		t,
+		strings.contains(code, "for item in value.members"),
+		"should iterate",
+	)
 	testing.expect(
 		t,
 		strings.contains(code, "marshal_player(w, item)"),
@@ -1340,7 +1583,11 @@ test_marshal_fixed_array_primitive :: proc(t: ^testing.T) {
 
 	code := generate_code({info}, nil, "json", "", "", alloc)
 
-	testing.expect(t, strings.contains(code, "write_array_start"), "should start array")
+	testing.expect(
+		t,
+		strings.contains(code, "write_array_start"),
+		"should start array",
+	)
 	testing.expect(
 		t,
 		strings.contains(code, "for item in value.tags"),
@@ -1351,7 +1598,11 @@ test_marshal_fixed_array_primitive :: proc(t: ^testing.T) {
 		strings.contains(code, "write_string(w, item)"),
 		"should write string elements",
 	)
-	testing.expect(t, strings.contains(code, "write_array_end"), "should end array")
+	testing.expect(
+		t,
+		strings.contains(code, "write_array_end"),
+		"should end array",
+	)
 }
 
 @(test)
@@ -1449,7 +1700,11 @@ test_marshal_array_float_element :: proc(t: ^testing.T) {
 
 	code := generate_code({info}, nil, "json", "", "", alloc)
 
-	testing.expect(t, strings.contains(code, "write_f32(w, item)"), "should write f32 elements")
+	testing.expect(
+		t,
+		strings.contains(code, "write_f32(w, item)"),
+		"should write f32 elements",
+	)
 }
 
 @(test)
@@ -1512,9 +1767,21 @@ test_marshal_with_ojson_prefix :: proc(t: ^testing.T) {
 
 	code := generate_code({info}, nil, "gen", "", "../jsonimpl", alloc)
 
-	testing.expect(t, strings.contains(code, "oj.write_object_start"), "should prefix with oj.")
-	testing.expect(t, strings.contains(code, "oj.write_string"), "should prefix with oj.")
-	testing.expect(t, strings.contains(code, "oj.Writer"), "should use oj.Writer type")
+	testing.expect(
+		t,
+		strings.contains(code, "oj.write_object_start"),
+		"should prefix with oj.",
+	)
+	testing.expect(
+		t,
+		strings.contains(code, "oj.write_string"),
+		"should prefix with oj.",
+	)
+	testing.expect(
+		t,
+		strings.contains(code, "oj.Writer"),
+		"should use oj.Writer type",
+	)
 }
 
 @(test)
@@ -1531,34 +1798,72 @@ test_marshal_all_primitives :: proc(t: ^testing.T) {
 	}
 	append(
 		&info.fields,
-		Field_Info{odin_name = "s", json_name = "s", type_kind = .String, type_name = "string"},
+		Field_Info {
+			odin_name = "s",
+			json_name = "s",
+			type_kind = .String,
+			type_name = "string",
+		},
 	)
 	append(
 		&info.fields,
-		Field_Info{odin_name = "i", json_name = "i", type_kind = .Int, type_name = "int"},
+		Field_Info {
+			odin_name = "i",
+			json_name = "i",
+			type_kind = .Int,
+			type_name = "int",
+		},
 	)
 	append(
 		&info.fields,
-		Field_Info{odin_name = "i64", json_name = "i64", type_kind = .I64, type_name = "i64"},
+		Field_Info {
+			odin_name = "i64",
+			json_name = "i64",
+			type_kind = .I64,
+			type_name = "i64",
+		},
 	)
 	append(
 		&info.fields,
-		Field_Info{odin_name = "f32", json_name = "f32", type_kind = .F32, type_name = "f32"},
+		Field_Info {
+			odin_name = "f32",
+			json_name = "f32",
+			type_kind = .F32,
+			type_name = "f32",
+		},
 	)
 	append(
 		&info.fields,
-		Field_Info{odin_name = "f64", json_name = "f64", type_kind = .F64, type_name = "f64"},
+		Field_Info {
+			odin_name = "f64",
+			json_name = "f64",
+			type_kind = .F64,
+			type_name = "f64",
+		},
 	)
 	append(
 		&info.fields,
-		Field_Info{odin_name = "b", json_name = "b", type_kind = .Bool, type_name = "bool"},
+		Field_Info {
+			odin_name = "b",
+			json_name = "b",
+			type_kind = .Bool,
+			type_name = "bool",
+		},
 	)
 
 	code := generate_code({info}, nil, "json", "", "", alloc)
 
-	testing.expect(t, strings.contains(code, "write_string(w, value.s)"), "string")
+	testing.expect(
+		t,
+		strings.contains(code, "write_string(w, value.s)"),
+		"string",
+	)
 	testing.expect(t, strings.contains(code, "write_int(w, value.i)"), "int")
-	testing.expect(t, strings.contains(code, "write_int(w, int(value.i64))"), "i64")
+	testing.expect(
+		t,
+		strings.contains(code, "write_int(w, int(value.i64))"),
+		"i64",
+	)
 	testing.expect(t, strings.contains(code, "write_f32(w, value.f32)"), "f32")
 	testing.expect(t, strings.contains(code, "write_f64(w, value.f64)"), "f64")
 	testing.expect(t, strings.contains(code, "write_bool(w, value.b)"), "bool")
@@ -1599,7 +1904,11 @@ test_marshal_omitempty_string :: proc(t: ^testing.T) {
 
 	code := generate_code({info}, nil, "json", "", "", alloc)
 
-	testing.expect(t, strings.contains(code, `if value.email != ""`), "should check empty string")
+	testing.expect(
+		t,
+		strings.contains(code, `if value.email != ""`),
+		"should check empty string",
+	)
 	testing.expect(
 		t,
 		!strings.contains(code, `if value.name != ""`),
@@ -1632,7 +1941,11 @@ test_marshal_omitempty_int :: proc(t: ^testing.T) {
 
 	code := generate_code({info}, nil, "json", "", "", alloc)
 
-	testing.expect(t, strings.contains(code, "if value.count != 0"), "should check zero int")
+	testing.expect(
+		t,
+		strings.contains(code, "if value.count != 0"),
+		"should check zero int",
+	)
 }
 
 @(test)
@@ -1660,7 +1973,11 @@ test_marshal_omitempty_bool :: proc(t: ^testing.T) {
 
 	code := generate_code({info}, nil, "json", "", "", alloc)
 
-	testing.expect(t, strings.contains(code, "if value.active {"), "should check false bool")
+	testing.expect(
+		t,
+		strings.contains(code, "if value.active {"),
+		"should check false bool",
+	)
 }
 
 @(test)
@@ -1688,7 +2005,11 @@ test_marshal_omitempty_f64 :: proc(t: ^testing.T) {
 
 	code := generate_code({info}, nil, "json", "", "", alloc)
 
-	testing.expect(t, strings.contains(code, "if value.score != 0"), "should check zero f64")
+	testing.expect(
+		t,
+		strings.contains(code, "if value.score != 0"),
+		"should check zero f64",
+	)
 }
 
 @(test)
@@ -1717,7 +2038,11 @@ test_marshal_omitempty_slice :: proc(t: ^testing.T) {
 
 	code := generate_code({info}, nil, "json", "", "", alloc)
 
-	testing.expect(t, strings.contains(code, "if len(value.tags) > 0"), "should check empty slice")
+	testing.expect(
+		t,
+		strings.contains(code, "if len(value.tags) > 0"),
+		"should check empty slice",
+	)
 }
 
 @(test)
@@ -1766,7 +2091,12 @@ test_marshal_omitempty_mixed :: proc(t: ^testing.T) {
 	}
 	append(
 		&info.fields,
-		Field_Info{odin_name = "id", json_name = "id", type_kind = .Int, type_name = "int"},
+		Field_Info {
+			odin_name = "id",
+			json_name = "id",
+			type_kind = .Int,
+			type_name = "int",
+		},
 	)
 	append(
 		&info.fields,
@@ -1791,13 +2121,21 @@ test_marshal_omitempty_mixed :: proc(t: ^testing.T) {
 
 	code := generate_code({info}, nil, "json", "", "", alloc)
 
-	testing.expect(t, strings.contains(code, `write_key(w, "id")`), "id always written")
+	testing.expect(
+		t,
+		strings.contains(code, `write_key(w, "id")`),
+		"id always written",
+	)
 	testing.expect(
 		t,
 		strings.contains(code, `if value.nickname != ""`),
 		"nickname omitempty check",
 	)
-	testing.expect(t, strings.contains(code, "if value.age != 0"), "age omitempty check")
+	testing.expect(
+		t,
+		strings.contains(code, "if value.age != 0"),
+		"age omitempty check",
+	)
 }
 
 @(test)
@@ -1844,8 +2182,16 @@ User :: struct {
 
 	testing.expect_value(t, len(structs), 1)
 	testing.expect_value(t, len(structs[0].fields), 2)
-	testing.expect(t, !structs[0].fields[0].omitempty, "name should not be omitempty")
-	testing.expect(t, structs[0].fields[1].omitempty, "email should be omitempty")
+	testing.expect(
+		t,
+		!structs[0].fields[0].omitempty,
+		"name should not be omitempty",
+	)
+	testing.expect(
+		t,
+		structs[0].fields[1].omitempty,
+		"email should be omitempty",
+	)
 }
 
 @(test)
@@ -2074,7 +2420,13 @@ Event :: struct {
 	event := structs[event_idx]
 	testing.expect_value(t, len(event.fields), 4)
 
-	find_field :: proc(fields: []Field_Info, name: string) -> (Field_Info, bool) {
+	find_field :: proc(
+		fields: []Field_Info,
+		name: string,
+	) -> (
+		Field_Info,
+		bool,
+	) {
 		for f in fields {
 			if f.odin_name == name {
 				return f, true
@@ -2149,15 +2501,31 @@ Shape :: union { Circle, Square }
 
 	code := generate_code(structs[:], unions[:], "gen", "", "", alloc)
 
-	testing.expect(t, strings.contains(code, "unmarshal_shape"), "should emit union unmarshal")
-	testing.expect(t, strings.contains(code, "marshal_shape"), "should emit union marshal")
+	testing.expect(
+		t,
+		strings.contains(code, "unmarshal_shape"),
+		"should emit union unmarshal",
+	)
+	testing.expect(
+		t,
+		strings.contains(code, "marshal_shape"),
+		"should emit union marshal",
+	)
 	testing.expect(
 		t,
 		strings.contains(code, `read_string_elem(r, elem, "kind")`),
 		"should read discriminator",
 	)
-	testing.expect(t, strings.contains(code, `case "circle":`), "should switch on circle tag")
-	testing.expect(t, strings.contains(code, `case "square":`), "should switch on square tag")
+	testing.expect(
+		t,
+		strings.contains(code, `case "circle":`),
+		"should switch on circle tag",
+	)
+	testing.expect(
+		t,
+		strings.contains(code, `case "square":`),
+		"should switch on square tag",
+	)
 	testing.expect(
 		t,
 		strings.contains(code, `write_string(w, "circle")`),
@@ -2234,10 +2602,18 @@ Person :: struct {
 	person := structs[person_idx]
 	testing.expect_value(t, len(person.fields), 3)
 
-	testing.expect_value(t, person.fields[0].type_kind, Type_Kind.Pointer_Struct)
+	testing.expect_value(
+		t,
+		person.fields[0].type_kind,
+		Type_Kind.Pointer_Struct,
+	)
 	testing.expect_value(t, person.fields[0].element_type, "Address")
 
-	testing.expect_value(t, person.fields[1].type_kind, Type_Kind.Pointer_Primitive)
+	testing.expect_value(
+		t,
+		person.fields[1].type_kind,
+		Type_Kind.Pointer_Primitive,
+	)
 	testing.expect_value(t, person.fields[1].element_type, "int")
 
 	testing.expect_value(t, person.fields[2].type_kind, Type_Kind.Unknown)
@@ -2278,8 +2654,16 @@ test_unmarshal_pointer_struct :: proc(t: ^testing.T) {
 		strings.contains(code, "unmarshal_address_elem(r, ptr_elem)"),
 		"should unmarshal the pointed-to value",
 	)
-	testing.expect(t, strings.contains(code, "ptr := new(Address)"), "should allocate the pointed-to value")
-	testing.expect(t, strings.contains(code, "result.home = ptr"), "should assign the pointer")
+	testing.expect(
+		t,
+		strings.contains(code, "ptr := new(Address)"),
+		"should allocate the pointed-to value",
+	)
+	testing.expect(
+		t,
+		strings.contains(code, "result.home = ptr"),
+		"should assign the pointer",
+	)
 }
 
 @(test)
@@ -2317,9 +2701,21 @@ test_unmarshal_pointer_primitive :: proc(t: ^testing.T) {
 		strings.contains(code, "read_int_value(r, ptr_elem)"),
 		"should read the element value",
 	)
-	testing.expect(t, strings.contains(code, "ptr := new(int)"), "should allocate the value")
-	testing.expect(t, strings.contains(code, "ptr^ = val"), "should store the value")
-	testing.expect(t, strings.contains(code, "result.age = ptr"), "should assign the pointer")
+	testing.expect(
+		t,
+		strings.contains(code, "ptr := new(int)"),
+		"should allocate the value",
+	)
+	testing.expect(
+		t,
+		strings.contains(code, "ptr^ = val"),
+		"should store the value",
+	)
+	testing.expect(
+		t,
+		strings.contains(code, "result.age = ptr"),
+		"should assign the pointer",
+	)
 }
 
 @(test)
@@ -2352,8 +2748,16 @@ test_unmarshal_pointer_primitive_cast :: proc(t: ^testing.T) {
 		strings.contains(code, "read_i64_value(r, ptr_elem)"),
 		"should read sized ints as i64",
 	)
-	testing.expect(t, strings.contains(code, "ptr := new(i32)"), "should allocate the sized int")
-	testing.expect(t, strings.contains(code, "ptr^ = i32(val)"), "should cast to the field type")
+	testing.expect(
+		t,
+		strings.contains(code, "ptr := new(i32)"),
+		"should allocate the sized int",
+	)
+	testing.expect(
+		t,
+		strings.contains(code, "ptr^ = i32(val)"),
+		"should cast to the field type",
+	)
 }
 
 @(test)
@@ -2391,8 +2795,16 @@ test_marshal_pointer_writes_null_when_nil :: proc(t: ^testing.T) {
 
 	code := generate_code({info}, nil, "json", "", "", alloc)
 
-	testing.expect(t, strings.contains(code, `write_key(w, "home")`), "should write the key")
-	testing.expect(t, strings.contains(code, "if value.home != nil {"), "should test for nil")
+	testing.expect(
+		t,
+		strings.contains(code, `write_key(w, "home")`),
+		"should write the key",
+	)
+	testing.expect(
+		t,
+		strings.contains(code, "if value.home != nil {"),
+		"should test for nil",
+	)
 	testing.expect(
 		t,
 		strings.contains(code, "marshal_address(w, value.home^)"),
@@ -2403,7 +2815,11 @@ test_marshal_pointer_writes_null_when_nil :: proc(t: ^testing.T) {
 		strings.contains(code, "write_int(w, value.age^)"),
 		"should write the dereferenced primitive",
 	)
-	testing.expect(t, strings.contains(code, "write_null(w)"), "should write null when nil")
+	testing.expect(
+		t,
+		strings.contains(code, "write_null(w)"),
+		"should write null when nil",
+	)
 }
 
 @(test)
@@ -2432,7 +2848,11 @@ test_marshal_pointer_omitempty_skips_field :: proc(t: ^testing.T) {
 
 	code := generate_code({info}, nil, "json", "", "", alloc)
 
-	testing.expect(t, strings.contains(code, "if value.home != nil {"), "should guard on nil")
+	testing.expect(
+		t,
+		strings.contains(code, "if value.home != nil {"),
+		"should guard on nil",
+	)
 	testing.expect(
 		t,
 		!strings.contains(code, "write_null(w)"),
@@ -2459,7 +2879,11 @@ test_marshal_unknown_field_writes_no_key :: proc(t: ^testing.T) {
 	}
 	append(
 		&info.fields,
-		Field_Info{odin_name = "history", json_name = "history", type_kind = .Unknown},
+		Field_Info {
+			odin_name = "history",
+			json_name = "history",
+			type_kind = .Unknown,
+		},
 	)
 
 	code := generate_code({info}, nil, "json", "", "", alloc)
@@ -2520,8 +2944,16 @@ test_absolute_dir_of_missing_directory :: proc(t: ^testing.T) {
 
 	relative, relative_ok := absolute_dir("gen")
 	testing.expect_value(t, relative_ok, true)
-	testing.expect(t, fp.is_abs(relative), "a relative dir should resolve to an absolute path")
-	testing.expect(t, strings.has_suffix(relative, "/gen"), "should keep the directory name")
+	testing.expect(
+		t,
+		fp.is_abs(relative),
+		"a relative dir should resolve to an absolute path",
+	)
+	testing.expect(
+		t,
+		strings.has_suffix(relative, "/gen"),
+		"should keep the directory name",
+	)
 }
 
 @(test)
@@ -2668,7 +3100,11 @@ test_unmarshal_map_string_keys :: proc(t: ^testing.T) {
 		strings.contains(code, "key := unescape_string(r, raw_key)"),
 		"should decode escapes in keys",
 	)
-	testing.expect(t, strings.contains(code, "result.labels[key] = val"), "should insert the entry")
+	testing.expect(
+		t,
+		strings.contains(code, "result.labels[key] = val"),
+		"should insert the entry",
+	)
 	testing.expect(
 		t,
 		!strings.contains(code, `import "core:strconv"`),
@@ -2724,7 +3160,10 @@ test_unmarshal_map_integer_keys :: proc(t: ^testing.T) {
 	)
 	testing.expect(
 		t,
-		strings.contains(code, "element_value_type(r, val_elem) != .Object do continue"),
+		strings.contains(
+			code,
+			"element_value_type(r, val_elem) != .Object do continue",
+		),
 		"should skip entries whose value is not an object",
 	)
 }
@@ -2804,14 +3243,26 @@ test_marshal_map :: proc(t: ^testing.T) {
 
 	code := generate_code({info}, nil, "json", "", "", alloc)
 
-	testing.expect(t, strings.contains(code, `write_key(w, "labels")`), "should write the field key")
+	testing.expect(
+		t,
+		strings.contains(code, `write_key(w, "labels")`),
+		"should write the field key",
+	)
 	testing.expect(
 		t,
 		strings.contains(code, "for key, item in value.labels {"),
 		"should iterate the map",
 	)
-	testing.expect(t, strings.contains(code, "write_key(w, key)"), "should write a string key")
-	testing.expect(t, strings.contains(code, "write_string(w, item)"), "should write the value")
+	testing.expect(
+		t,
+		strings.contains(code, "write_key(w, key)"),
+		"should write a string key",
+	)
+	testing.expect(
+		t,
+		strings.contains(code, "write_string(w, item)"),
+		"should write the value",
+	)
 	testing.expect(
 		t,
 		strings.contains(code, "write_key_i64(w, i64(key))"),
@@ -3036,7 +3487,11 @@ test_distinct_string_field :: proc(t: ^testing.T) {
 
 	code := generate_code({info}, nil, "json", "", "", alloc)
 
-	testing.expect(t, strings.contains(code, "val: string"), "should read into the base type")
+	testing.expect(
+		t,
+		strings.contains(code, "val: string"),
+		"should read into the base type",
+	)
 	testing.expect(
 		t,
 		strings.contains(code, `read_string_elem(r, elem, "name")`),
@@ -3193,11 +3648,20 @@ test_skipped_field_warnings :: proc(t: ^testing.T) {
 	}
 	append(
 		&person.fields,
-		Field_Info{odin_name = "name", json_name = "name", type_kind = .String},
+		Field_Info {
+			odin_name = "name",
+			json_name = "name",
+			type_kind = .String,
+		},
 	)
 	append(
 		&person.fields,
-		Field_Info{odin_name = "history", json_name = "history", type_kind = .Unknown, type_text = "[][]int"},
+		Field_Info {
+			odin_name = "history",
+			json_name = "history",
+			type_kind = .Unknown,
+			type_text = "[][]int",
+		},
 	)
 
 	pair := Struct_Info {
@@ -3205,17 +3669,33 @@ test_skipped_field_warnings :: proc(t: ^testing.T) {
 		is_tuple = true,
 		fields   = make([dynamic]Field_Info, alloc),
 	}
-	append(&pair.fields, Field_Info{odin_name = "x", type_kind = .Int, type_text = "int"})
 	append(
 		&pair.fields,
-		Field_Info{odin_name = "addr", type_kind = .Struct, type_name = "Address", type_text = "Address"},
+		Field_Info{odin_name = "x", type_kind = .Int, type_text = "int"},
+	)
+	append(
+		&pair.fields,
+		Field_Info {
+			odin_name = "addr",
+			type_kind = .Struct,
+			type_name = "Address",
+			type_text = "Address",
+		},
 	)
 
 	warnings := skipped_field_warnings({person, pair}, alloc)
 
 	testing.expect_value(t, len(warnings), 2)
-	testing.expect_value(t, warnings[0], "Person.history skipped: [][]int is not supported")
-	testing.expect_value(t, warnings[1], "Pair.addr skipped: Address is not supported in a tuple struct")
+	testing.expect_value(
+		t,
+		warnings[0],
+		"Person.history skipped: [][]int is not supported",
+	)
+	testing.expect_value(
+		t,
+		warnings[1],
+		"Pair.addr skipped: Address is not supported in a tuple struct",
+	)
 }
 
 @(test)
@@ -3261,11 +3741,16 @@ test_parse_captures_type_text :: proc(t: ^testing.T) {
 	alloc := mem.arena_allocator(&arena)
 	context.allocator = alloc
 
-	source := `package test
+	source :=
+		`package test
 
 Person :: struct {
-	name:    string  ` + "`json:\"name\"`" + `,
-	history: [][]int ` + "`json:\"history\"`" + `,
+	name:    string  ` +
+		"`json:\"name\"`" +
+		`,
+	history: [][]int ` +
+		"`json:\"history\"`" +
+		`,
 }
 `
 
@@ -3305,19 +3790,32 @@ test_parse_distinct_in_containers :: proc(t: ^testing.T) {
 	alloc := mem.arena_allocator(&arena)
 	context.allocator = alloc
 
-	source := `package test
+	source :=
+		`package test
 
 Entity_ID :: distinct int
 User_Name :: distinct string
 Coords :: distinct [2]int
 
 Roster :: struct {
-	ids:    []Entity_ID          ` + "`json:\"ids\"`" + `,
-	queue:  [dynamic]Entity_ID   ` + "`json:\"queue\"`" + `,
-	slots:  [4]Entity_ID         ` + "`json:\"slots\"`" + `,
-	owner:  ^User_Name           ` + "`json:\"owner\"`" + `,
-	names:  map[string]User_Name ` + "`json:\"names\"`" + `,
-	shapes: []Coords             ` + "`json:\"shapes\"`" + `,
+	ids:    []Entity_ID          ` +
+		"`json:\"ids\"`" +
+		`,
+	queue:  [dynamic]Entity_ID   ` +
+		"`json:\"queue\"`" +
+		`,
+	slots:  [4]Entity_ID         ` +
+		"`json:\"slots\"`" +
+		`,
+	owner:  ^User_Name           ` +
+		"`json:\"owner\"`" +
+		`,
+	names:  map[string]User_Name ` +
+		"`json:\"names\"`" +
+		`,
+	shapes: []Coords             ` +
+		"`json:\"shapes\"`" +
+		`,
 }
 `
 
@@ -3360,7 +3858,11 @@ Roster :: struct {
 	testing.expect_value(t, fields[1].type_kind, Type_Kind.Dynamic_Primitive)
 	testing.expect_value(t, fields[1].element_kind, Element_Kind.Distinct)
 
-	testing.expect_value(t, fields[2].type_kind, Type_Kind.Fixed_Array_Primitive)
+	testing.expect_value(
+		t,
+		fields[2].type_kind,
+		Type_Kind.Fixed_Array_Primitive,
+	)
 	testing.expect_value(t, fields[2].element_kind, Element_Kind.Distinct)
 
 	testing.expect_value(t, fields[3].type_kind, Type_Kind.Pointer_Primitive)

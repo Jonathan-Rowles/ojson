@@ -13,7 +13,13 @@ Options :: struct {
 	verbose:      bool `args:"name=v" usage:"Verbose output"`,
 }
 
-absolute_dir :: proc(dir: string, allocator := context.allocator) -> (abs: string, ok: bool) {
+absolute_dir :: proc(
+	dir: string,
+	allocator := context.allocator,
+) -> (
+	abs: string,
+	ok: bool,
+) {
 	if fp.is_abs(dir) {
 		cleaned, _ := fp.clean(dir, allocator)
 		return cleaned, true
@@ -97,7 +103,10 @@ main :: proc() {
 	output_dir := fp.dir(opts.output)
 	abs_output_dir, abs_ok := absolute_dir(output_dir)
 	if !abs_ok {
-		fmt.eprintfln("Error: Could not resolve output directory: %s", output_dir)
+		fmt.eprintfln(
+			"Error: Could not resolve output directory: %s",
+			output_dir,
+		)
 		os.exit(1)
 	}
 
@@ -119,7 +128,10 @@ main :: proc() {
 		fmt.printfln("Found %d constant(s)", len(g_constants))
 	}
 
-	all_parsed_structs := make(map[string]Struct_Info, allocator = context.allocator)
+	all_parsed_structs := make(
+		map[string]Struct_Info,
+		allocator = context.allocator,
+	)
 	defer delete(all_parsed_structs)
 
 	all_unions := make([dynamic]Union_Info, allocator = context.allocator)
@@ -168,7 +180,8 @@ main :: proc() {
 
 	for info in all_structs {
 		for field in info.fields {
-			dep_name := field.element_type != "" ? field.element_type : field.type_name
+			dep_name :=
+				field.element_type != "" ? field.element_type : field.type_name
 			if dep_name == "" {
 				continue
 			}
@@ -237,5 +250,9 @@ main :: proc() {
 		os.exit(1)
 	}
 
-	fmt.printfln("Generated %s with %d unmarshal procedures", opts.output, len(all_structs))
+	fmt.printfln(
+		"Generated %s with %d unmarshal procedures",
+		opts.output,
+		len(all_structs),
+	)
 }

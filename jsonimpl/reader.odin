@@ -6,7 +6,11 @@ import "core:simd"
 import "core:strings"
 import "core:unicode/utf8"
 
-init_reader :: proc(r: ^Reader, size := DEFAULT_READER_SIZE, allocator := context.allocator) {
+init_reader :: proc(
+	r: ^Reader,
+	size := DEFAULT_READER_SIZE,
+	allocator := context.allocator,
+) {
 	r.backing_allocator = allocator
 	if size > 0 {
 		r.block = make([]byte, size, allocator)
@@ -16,7 +20,8 @@ init_reader :: proc(r: ^Reader, size := DEFAULT_READER_SIZE, allocator := contex
 INITIAL_ENTRY_DIVISOR :: 32
 SCRATCH_DIVISOR :: 16
 MIN_SCRATCH_BYTES :: 1024
-CARVE_BYTES_PER_ENTRY :: size_of(Lazy_Value) + (size_of(u64) + size_of(u32)) * 2 + size_of(ArrEntry)
+CARVE_BYTES_PER_ENTRY ::
+	size_of(Lazy_Value) + (size_of(u64) + size_of(u32)) * 2 + size_of(ArrEntry)
 
 scratch_alloc :: proc(r: ^Reader, n: int) -> []byte {
 	need := (n + 7) & ~int(7)
@@ -74,14 +79,24 @@ grown_capacity :: proc(current: int, min_cap: u32) -> u32 {
 replace_with_grown :: proc(p: ^Parser_State, s: ^[]$T, grown: []T, used: u32) {
 	copy(grown, s^[:used])
 	old := rawptr(raw_data(s^))
-	if old != nil && (uintptr(old) < p.block_start || uintptr(old) >= p.block_end) {
+	if old != nil &&
+	   (uintptr(old) < p.block_start || uintptr(old) >= p.block_end) {
 		delete(s^, p.allocator)
 	}
 	s^ = grown
 }
 
-grow_slice :: proc(p: ^Parser_State, s: ^[]$T, used: u32, min_cap: u32) -> Error {
-	grown, alloc_err := make([]T, grown_capacity(len(s^), min_cap), p.allocator)
+grow_slice :: proc(
+	p: ^Parser_State,
+	s: ^[]$T,
+	used: u32,
+	min_cap: u32,
+) -> Error {
+	grown, alloc_err := make(
+		[]T,
+		grown_capacity(len(s^), min_cap),
+		p.allocator,
+	)
 	if alloc_err != nil {
 		return .Out_Of_Memory
 	}
@@ -136,7 +151,10 @@ carve_parser_buffers :: proc(r: ^Reader, guess: u32) {
 
 @(private)
 outside_block :: proc(p: ^Parser_State, ptr: rawptr) -> bool {
-	return ptr != nil && (uintptr(ptr) < p.block_start || uintptr(ptr) >= p.block_end)
+	return(
+		ptr != nil &&
+		(uintptr(ptr) < p.block_start || uintptr(ptr) >= p.block_end) \
+	)
 }
 
 @(private)
@@ -258,7 +276,14 @@ read_string :: proc(r: ^Reader, key: string) -> (value: string, err: Error) {
 }
 
 @(require_results)
-read_string_prefix :: proc(r: ^Reader, key: string, limit: int) -> (value: string, err: Error) {
+read_string_prefix :: proc(
+	r: ^Reader,
+	key: string,
+	limit: int,
+) -> (
+	value: string,
+	err: Error,
+) {
 	if !reader_ready(r) {
 		return "", .Not_Parsed
 	}
@@ -387,7 +412,13 @@ array_len :: proc(r: ^Reader, key: string) -> (int, Error) {
 	return int(val.data.container.count), .OK
 }
 
-object_member_range :: #force_inline proc(p: ^Parser_State, obj_idx: u32) -> (u32, u32) {
+object_member_range :: #force_inline proc(
+	p: ^Parser_State,
+	obj_idx: u32,
+) -> (
+	u32,
+	u32,
+) {
 	if obj_idx >= p.values_len {
 		return 0, 0
 	}
@@ -411,22 +442,33 @@ array_entries :: proc(p: ^Parser_State, arr_idx: u32) -> []ArrEntry {
 	if val.type != .Array {
 		return nil
 	}
-	return p.arr_buffer[val.data.container.entries_begin:val.data.container.entries_end]
+	return(
+		p.arr_buffer[val.data.container.entries_begin:val.data.container.entries_end] \
+	)
 }
 
-object_get_idx :: proc(p: ^Parser_State, obj_idx: u32, key: string) -> (u32, bool) {
+object_get_idx :: proc(
+	p: ^Parser_State,
+	obj_idx: u32,
+	key: string,
+) -> (
+	u32,
+	bool,
+) {
 	begin, end := object_member_range(p, obj_idx)
 	klen := u64(len(key))
 
 	if begin < end {
 		packed := p.kv_keys[begin]
-		if packed & 0xFFFFFFFF == klen && p.input[packed >> 32:(packed >> 32) + klen] == key {
+		if packed & 0xFFFFFFFF == klen &&
+		   p.input[packed >> 32:(packed >> 32) + klen] == key {
 			return p.kv_vals[begin], true
 		}
 	}
 	if begin + 1 < end {
 		packed := p.kv_keys[begin + 1]
-		if packed & 0xFFFFFFFF == klen && p.input[packed >> 32:(packed >> 32) + klen] == key {
+		if packed & 0xFFFFFFFF == klen &&
+		   p.input[packed >> 32:(packed >> 32) + klen] == key {
 			return p.kv_vals[begin + 1], true
 		}
 	}
@@ -436,7 +478,8 @@ object_get_idx :: proc(p: ^Parser_State, obj_idx: u32, key: string) -> (u32, boo
 	hint := p.key_hints[hint_slot]
 	if hint >= 2 && begin + hint < end {
 		packed := p.kv_keys[begin + hint]
-		if packed & 0xFFFFFFFF == klen && p.input[packed >> 32:(packed >> 32) + klen] == key {
+		if packed & 0xFFFFFFFF == klen &&
+		   p.input[packed >> 32:(packed >> 32) + klen] == key {
 			return p.kv_vals[begin + hint], true
 		}
 	}
@@ -487,7 +530,14 @@ object_get_idx :: proc(p: ^Parser_State, obj_idx: u32, key: string) -> (u32, boo
 	return 0, false
 }
 
-array_get_idx :: proc(p: ^Parser_State, arr_idx: u32, index: int) -> (u32, bool) {
+array_get_idx :: proc(
+	p: ^Parser_State,
+	arr_idx: u32,
+	index: int,
+) -> (
+	u32,
+	bool,
+) {
 	if index < 0 {
 		return 0, false
 	}
@@ -648,7 +698,10 @@ unescape_to :: proc(s: string, buf: []byte) -> string {
 					hex2 := s[pos + 2:pos + 6]
 					low, ok2 := parse_hex4(hex2)
 					if ok2 && low >= 0xDC00 && low <= 0xDFFF {
-						combined := 0x10000 + ((codepoint - 0xD800) << 10) + (low - 0xDC00)
+						combined :=
+							0x10000 +
+							((codepoint - 0xD800) << 10) +
+							(low - 0xDC00)
 						encoded, width := utf8.encode_rune(rune(combined))
 						out_pos += copy(buf[out_pos:], encoded[:width])
 						pos += 6
@@ -704,7 +757,14 @@ parse_hex4 :: proc(s: string) -> (u32, bool) {
 }
 
 @(require_results)
-get_string :: proc(data: []byte, key: string, allocator := context.allocator) -> (string, Error) {
+get_string :: proc(
+	data: []byte,
+	key: string,
+	allocator := context.allocator,
+) -> (
+	string,
+	Error,
+) {
 	r: Reader
 	init_reader(&r, allocator = allocator)
 	defer destroy(&r)
@@ -719,7 +779,14 @@ get_string :: proc(data: []byte, key: string, allocator := context.allocator) ->
 }
 
 @(require_results)
-get_int :: proc(data: []byte, key: string, allocator := context.allocator) -> (int, Error) {
+get_int :: proc(
+	data: []byte,
+	key: string,
+	allocator := context.allocator,
+) -> (
+	int,
+	Error,
+) {
 	r: Reader
 	init_reader(&r, allocator = allocator)
 	defer destroy(&r)
@@ -730,7 +797,14 @@ get_int :: proc(data: []byte, key: string, allocator := context.allocator) -> (i
 }
 
 @(require_results)
-get_i64 :: proc(data: []byte, key: string, allocator := context.allocator) -> (i64, Error) {
+get_i64 :: proc(
+	data: []byte,
+	key: string,
+	allocator := context.allocator,
+) -> (
+	i64,
+	Error,
+) {
 	r: Reader
 	init_reader(&r, allocator = allocator)
 	defer destroy(&r)
@@ -741,7 +815,14 @@ get_i64 :: proc(data: []byte, key: string, allocator := context.allocator) -> (i
 }
 
 @(require_results)
-get_f64 :: proc(data: []byte, key: string, allocator := context.allocator) -> (f64, Error) {
+get_f64 :: proc(
+	data: []byte,
+	key: string,
+	allocator := context.allocator,
+) -> (
+	f64,
+	Error,
+) {
 	r: Reader
 	init_reader(&r, allocator = allocator)
 	defer destroy(&r)
@@ -752,7 +833,14 @@ get_f64 :: proc(data: []byte, key: string, allocator := context.allocator) -> (f
 }
 
 @(require_results)
-get_bool :: proc(data: []byte, key: string, allocator := context.allocator) -> (bool, Error) {
+get_bool :: proc(
+	data: []byte,
+	key: string,
+	allocator := context.allocator,
+) -> (
+	bool,
+	Error,
+) {
 	r: Reader
 	init_reader(&r, allocator = allocator)
 	defer destroy(&r)
@@ -806,7 +894,14 @@ array_elements :: proc(r: ^Reader, path: string) -> ([]Element, Error) {
 }
 
 @(require_results)
-array_element :: proc(r: ^Reader, path: string, index: int) -> (Element, Error) {
+array_element :: proc(
+	r: ^Reader,
+	path: string,
+	index: int,
+) -> (
+	Element,
+	Error,
+) {
 	if !reader_ready(r) {
 		return 0, .Not_Parsed
 	}
@@ -834,7 +929,14 @@ array_element :: proc(r: ^Reader, path: string, index: int) -> (Element, Error) 
 }
 
 @(require_results)
-obj_element :: proc(r: ^Reader, path: string, key: string) -> (Element, Error) {
+obj_element :: proc(
+	r: ^Reader,
+	path: string,
+	key: string,
+) -> (
+	Element,
+	Error,
+) {
 	if !reader_ready(r) {
 		return 0, .Not_Parsed
 	}
@@ -858,7 +960,14 @@ obj_element :: proc(r: ^Reader, path: string, key: string) -> (Element, Error) {
 }
 
 @(require_results)
-obj_element_from :: proc(r: ^Reader, elem: Element, key: string) -> (Element, Error) {
+obj_element_from :: proc(
+	r: ^Reader,
+	elem: Element,
+	key: string,
+) -> (
+	Element,
+	Error,
+) {
 	if !reader_ready(r) {
 		return 0, .Not_Parsed
 	}
@@ -877,7 +986,14 @@ obj_element_from :: proc(r: ^Reader, elem: Element, key: string) -> (Element, Er
 }
 
 @(require_results)
-array_element_from :: proc(r: ^Reader, elem: Element, index: int) -> (Element, Error) {
+array_element_from :: proc(
+	r: ^Reader,
+	elem: Element,
+	index: int,
+) -> (
+	Element,
+	Error,
+) {
 	if !reader_ready(r) {
 		return 0, .Not_Parsed
 	}
@@ -910,10 +1026,19 @@ array_elements_from :: proc(r: ^Reader, elem: Element) -> ([]Element, Error) {
 		return nil, .Type_Mismatch
 	}
 
-	return collect_array_elements(r, element_index(r, elem), val.data.container.count), .OK
+	return collect_array_elements(
+			r,
+			element_index(r, elem),
+			val.data.container.count,
+		),
+		.OK
 }
 
-collect_array_elements :: proc(r: ^Reader, arr_idx: u32, count: u32) -> []Element {
+collect_array_elements :: proc(
+	r: ^Reader,
+	arr_idx: u32,
+	count: u32,
+) -> []Element {
 	if count == 0 {
 		return nil
 	}
@@ -934,7 +1059,14 @@ collect_array_elements :: proc(r: ^Reader, arr_idx: u32, count: u32) -> []Elemen
 }
 
 @(require_results)
-read_string_elem :: proc(r: ^Reader, elem: Element, field: string) -> (value: string, err: Error) {
+read_string_elem :: proc(
+	r: ^Reader,
+	elem: Element,
+	field: string,
+) -> (
+	value: string,
+	err: Error,
+) {
 	if !reader_ready(r) {
 		return "", .Not_Parsed
 	}
@@ -982,13 +1114,27 @@ read_string_prefix_elem :: proc(
 }
 
 @(require_results)
-read_int_elem :: proc(r: ^Reader, elem: Element, field: string) -> (value: int, err: Error) {
+read_int_elem :: proc(
+	r: ^Reader,
+	elem: Element,
+	field: string,
+) -> (
+	value: int,
+	err: Error,
+) {
 	i, e := read_i64_elem(r, elem, field)
 	return int(i), e
 }
 
 @(require_results)
-read_i64_elem :: proc(r: ^Reader, elem: Element, field: string) -> (value: i64, err: Error) {
+read_i64_elem :: proc(
+	r: ^Reader,
+	elem: Element,
+	field: string,
+) -> (
+	value: i64,
+	err: Error,
+) {
 	if !reader_ready(r) {
 		return 0, .Not_Parsed
 	}
@@ -1013,7 +1159,14 @@ read_i64_elem :: proc(r: ^Reader, elem: Element, field: string) -> (value: i64, 
 }
 
 @(require_results)
-read_f64_elem :: proc(r: ^Reader, elem: Element, field: string) -> (value: f64, err: Error) {
+read_f64_elem :: proc(
+	r: ^Reader,
+	elem: Element,
+	field: string,
+) -> (
+	value: f64,
+	err: Error,
+) {
 	if !reader_ready(r) {
 		return 0, .Not_Parsed
 	}
@@ -1038,7 +1191,14 @@ read_f64_elem :: proc(r: ^Reader, elem: Element, field: string) -> (value: f64, 
 }
 
 @(require_results)
-read_bool_elem :: proc(r: ^Reader, elem: Element, field: string) -> (value: bool, err: Error) {
+read_bool_elem :: proc(
+	r: ^Reader,
+	elem: Element,
+	field: string,
+) -> (
+	value: bool,
+	err: Error,
+) {
 	if !reader_ready(r) {
 		return false, .Not_Parsed
 	}
@@ -1065,7 +1225,13 @@ read_bool_elem :: proc(r: ^Reader, elem: Element, field: string) -> (value: bool
 }
 
 @(require_results)
-read_string_value :: proc(r: ^Reader, elem: Element) -> (value: string, err: Error) {
+read_string_value :: proc(
+	r: ^Reader,
+	elem: Element,
+) -> (
+	value: string,
+	err: Error,
+) {
 	if !reader_ready(r) {
 		return "", .Not_Parsed
 	}
@@ -1152,7 +1318,13 @@ read_f64_value :: proc(r: ^Reader, elem: Element) -> (value: f64, err: Error) {
 }
 
 @(require_results)
-read_bool_value :: proc(r: ^Reader, elem: Element) -> (value: bool, err: Error) {
+read_bool_value :: proc(
+	r: ^Reader,
+	elem: Element,
+) -> (
+	value: bool,
+	err: Error,
+) {
 	if !reader_ready(r) {
 		return false, .Not_Parsed
 	}
@@ -1187,11 +1359,22 @@ read_raw :: proc(r: ^Reader, path: string) -> (string, Error) {
 }
 
 @(require_results)
-read_raw_elem :: proc(r: ^Reader, elem: Element, field: string) -> (string, Error) {
+read_raw_elem :: proc(
+	r: ^Reader,
+	elem: Element,
+	field: string,
+) -> (
+	string,
+	Error,
+) {
 	if !reader_ready(r) {
 		return "", .Not_Parsed
 	}
-	idx, found := get_idx_by_path_from(&r.parser, element_index(r, elem), field)
+	idx, found := get_idx_by_path_from(
+		&r.parser,
+		element_index(r, elem),
+		field,
+	)
 	if !found {
 		return "", .Key_Not_Found
 	}
@@ -1350,7 +1533,13 @@ object_iter_at :: proc(r: ^Reader, path: string) -> (Object_Iterator, Error) {
 }
 
 @(require_results)
-next_pair :: proc(it: ^Object_Iterator) -> (key: string, value: Element, ok: bool) {
+next_pair :: proc(
+	it: ^Object_Iterator,
+) -> (
+	key: string,
+	value: Element,
+	ok: bool,
+) {
 	if it.pos >= it.end {
 		return "", 0, false
 	}
@@ -1377,7 +1566,14 @@ object_keys :: proc(r: ^Reader, elem: Element) -> []string {
 	return result
 }
 
-get_by_path_from :: proc(p: ^Parser_State, start_idx: u32, path: string) -> (Lazy_Value, bool) {
+get_by_path_from :: proc(
+	p: ^Parser_State,
+	start_idx: u32,
+	path: string,
+) -> (
+	Lazy_Value,
+	bool,
+) {
 	idx, found := get_idx_by_path_from(p, start_idx, path)
 	if !found {
 		return {}, false
@@ -1386,7 +1582,14 @@ get_by_path_from :: proc(p: ^Parser_State, start_idx: u32, path: string) -> (Laz
 	return p.values[idx], true
 }
 
-get_idx_by_path_from :: #force_inline proc(p: ^Parser_State, start_idx: u32, path: string) -> (u32, bool) {
+get_idx_by_path_from :: #force_inline proc(
+	p: ^Parser_State,
+	start_idx: u32,
+	path: string,
+) -> (
+	u32,
+	bool,
+) {
 	if p.values_len == 0 {
 		return 0, false
 	}
@@ -1420,14 +1623,19 @@ get_idx_by_path_from :: #force_inline proc(p: ^Parser_State, start_idx: u32, pat
 			current_idx = next_idx
 			remaining = remaining[dot_idx + 1:]
 		case .Object:
-			if next_idx, found := object_get_idx(p, current_idx, remaining); found {
+			if next_idx, found := object_get_idx(p, current_idx, remaining);
+			   found {
 				return next_idx, true
 			}
 			dot_idx := strings.index_byte(remaining, '.')
 			if dot_idx < 0 {
 				return 0, false
 			}
-			next_idx, found := object_get_idx(p, current_idx, remaining[:dot_idx])
+			next_idx, found := object_get_idx(
+				p,
+				current_idx,
+				remaining[:dot_idx],
+			)
 			if !found {
 				return 0, false
 			}

@@ -150,7 +150,13 @@ parse_object :: proc(p: ^Parser_State) -> (u32, Error) {
 	kv_count := p.kv_stack_len - stack_base
 	members_begin := p.kv_len
 	if members_begin + kv_count > u32(len(p.kv_keys)) {
-		if err := grow_slice_pair(p, &p.kv_keys, &p.kv_vals, p.kv_len, members_begin + kv_count); err != .OK {
+		if err := grow_slice_pair(
+			p,
+			&p.kv_keys,
+			&p.kv_vals,
+			p.kv_len,
+			members_begin + kv_count,
+		); err != .OK {
 			return 0, err
 		}
 	}
@@ -205,7 +211,12 @@ parse_array :: proc(p: ^Parser_State) -> (u32, Error) {
 		}
 
 		if p.arr_len >= u32(len(p.arr_buffer)) {
-			if grow_err := grow_slice(p, &p.arr_buffer, p.arr_len, p.arr_len + 1); grow_err != .OK {
+			if grow_err := grow_slice(
+				p,
+				&p.arr_buffer,
+				p.arr_len,
+				p.arr_len + 1,
+			); grow_err != .OK {
 				return 0, grow_err
 			}
 		}
@@ -246,7 +257,9 @@ parse_string :: proc(p: ^Parser_State) -> (u32, Error) {
 
 	has_escape := false
 	for p.pos + 16 <= len(p.input) {
-		chunk := intrinsics.unaligned_load(cast(^simd.u8x16)raw_data(p.input[p.pos:]))
+		chunk := intrinsics.unaligned_load(
+			cast(^simd.u8x16)raw_data(p.input[p.pos:]),
+		)
 		eq_quote := simd.lanes_eq(chunk, SIMD_QUOTE)
 		eq_bslash := simd.lanes_eq(chunk, SIMD_BSLASH)
 		interesting := eq_quote | eq_bslash
@@ -258,8 +271,16 @@ parse_string :: proc(p: ^Parser_State) -> (u32, Error) {
 			if c == '"' {
 				str := p.input[start:p.pos]
 				p.pos += 1
-				type := Value_Type.String if !has_escape else Value_Type.Raw_String
-				return add_value(p, Lazy_Value{type = type, input_pos = str_start, data = {str = str}})
+				type :=
+					Value_Type.String if !has_escape else Value_Type.Raw_String
+				return add_value(
+					p,
+					Lazy_Value {
+						type = type,
+						input_pos = str_start,
+						data = {str = str},
+					},
+				)
 			}
 			has_escape = true
 			p.pos += 1
@@ -283,7 +304,14 @@ parse_string :: proc(p: ^Parser_State) -> (u32, Error) {
 			str := p.input[start:p.pos]
 			p.pos += 1
 			type := Value_Type.String if !has_escape else Value_Type.Raw_String
-			return add_value(p, Lazy_Value{type = type, input_pos = str_start, data = {str = str}})
+			return add_value(
+				p,
+				Lazy_Value {
+					type = type,
+					input_pos = str_start,
+					data = {str = str},
+				},
+			)
 		}
 		if c == '\\' {
 			has_escape = true
@@ -309,7 +337,9 @@ parse_raw_key :: proc(p: ^Parser_State) -> (string, Error) {
 	start := p.pos
 
 	for p.pos + 16 <= len(p.input) {
-		chunk := intrinsics.unaligned_load(cast(^simd.u8x16)raw_data(p.input[p.pos:]))
+		chunk := intrinsics.unaligned_load(
+			cast(^simd.u8x16)raw_data(p.input[p.pos:]),
+		)
 		eq_quote := simd.lanes_eq(chunk, SIMD_QUOTE)
 		eq_bslash := simd.lanes_eq(chunk, SIMD_BSLASH)
 		interesting := eq_quote | eq_bslash
@@ -366,8 +396,11 @@ parse_raw_key :: proc(p: ^Parser_State) -> (string, Error) {
 parse_number :: proc(p: ^Parser_State) -> (u32, Error) {
 	start := p.pos
 	for p.pos + 16 <= len(p.input) {
-		chunk := intrinsics.unaligned_load(cast(^simd.u8x16)raw_data(p.input[p.pos:]))
-		is_digit := simd.lanes_ge(chunk, SIMD_ZERO) & simd.lanes_le(chunk, SIMD_NINE)
+		chunk := intrinsics.unaligned_load(
+			cast(^simd.u8x16)raw_data(p.input[p.pos:]),
+		)
+		is_digit :=
+			simd.lanes_ge(chunk, SIMD_ZERO) & simd.lanes_le(chunk, SIMD_NINE)
 		is_num :=
 			is_digit |
 			simd.lanes_eq(chunk, SIMD_DOT) |
@@ -385,7 +418,12 @@ parse_number :: proc(p: ^Parser_State) -> (u32, Error) {
 	}
 	for p.pos < len(p.input) {
 		c := p.input[p.pos]
-		if (c >= '0' && c <= '9') || c == '.' || c == '-' || c == '+' || c == 'e' || c == 'E' {
+		if (c >= '0' && c <= '9') ||
+		   c == '.' ||
+		   c == '-' ||
+		   c == '+' ||
+		   c == 'e' ||
+		   c == 'E' {
 			p.pos += 1
 		} else {
 			break
@@ -447,7 +485,13 @@ parse_null :: proc(p: ^Parser_State) -> (u32, Error) {
 	return add_value(p, Lazy_Value{type = .Null, input_pos = start_pos})
 }
 
-add_value :: #force_inline proc(p: ^Parser_State, v: Lazy_Value) -> (u32, Error) {
+add_value :: #force_inline proc(
+	p: ^Parser_State,
+	v: Lazy_Value,
+) -> (
+	u32,
+	Error,
+) {
 	idx := p.values_len
 	if idx >= u32(len(p.values)) {
 		if err := grow_slice(p, &p.values, idx, idx + 1); err != .OK {
@@ -481,7 +525,9 @@ skip_ws :: #force_inline proc(p: ^Parser_State) {
 		}
 	}
 	for p.pos + 16 <= len(p.input) {
-		chunk := intrinsics.unaligned_load(cast(^simd.u8x16)raw_data(p.input[p.pos:]))
+		chunk := intrinsics.unaligned_load(
+			cast(^simd.u8x16)raw_data(p.input[p.pos:]),
+		)
 		ws :=
 			simd.lanes_eq(chunk, SIMD_SPACE) |
 			simd.lanes_eq(chunk, SIMD_LF) |
@@ -526,8 +572,11 @@ float64_pow10 := [17]f64 {
 }
 
 all_eight_digits :: #force_inline proc(chunk: u64) -> bool {
-	return (chunk & 0xF0F0F0F0F0F0F0F0) == 0x3030303030303030 &&
-		((chunk + 0x0606060606060606) & 0xF0F0F0F0F0F0F0F0) == 0x3030303030303030
+	return(
+		(chunk & 0xF0F0F0F0F0F0F0F0) == 0x3030303030303030 &&
+		((chunk + 0x0606060606060606) & 0xF0F0F0F0F0F0F0F0) ==
+			0x3030303030303030 \
+	)
 }
 
 parse_eight_digits :: #force_inline proc(chunk: u64) -> u64 {
@@ -558,7 +607,9 @@ parse_i64_fast :: proc(s: string) -> (i64, bool) {
 	d: i64 = 0
 	j := i
 	for i + 8 <= 18 && i + 8 <= uint(len(s)) {
-		chunk := intrinsics.unaligned_load((^u64)(rawptr(uintptr(raw_data(s)) + uintptr(i))))
+		chunk := intrinsics.unaligned_load(
+			(^u64)(rawptr(uintptr(raw_data(s)) + uintptr(i))),
+		)
 		if !all_eight_digits(chunk) {
 			break
 		}
